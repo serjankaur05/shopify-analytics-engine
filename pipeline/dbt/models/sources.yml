@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Data exactly as loaded from the source file by pipeline/load_raw.py. Never edited in place.
+    schema: raw
+    tables:
+      - name: sales
+        description: One row per invoice line from Online Retail II (Dec 2009 - Dec 2011), including cancellations and rows without a customer.
+        columns:
+          - name: invoice
+            data_tests: [not_null]
+          - name: invoice_date
+            data_tests: [not_null]

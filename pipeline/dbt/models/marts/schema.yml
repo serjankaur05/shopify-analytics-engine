@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - name: order_id
+        description: Invoice number. Unique, so every order belongs to exactly one customer.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_value
+        data_tests:
+          - positive_value
+
+  - name: dim_customers
+    description: One row per customer with lifetime order behaviour.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: orders
+        data_tests:
+          - positive_value
+
+  - name: customer_rfm
+    description: RFM scores and marketing segment per customer.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: r_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: f_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: m_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: segment
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Champions', 'Loyal Customers', 'At Risk', 'Need Attention', 'Lost']
+
+  - name: monthly_revenue
+    columns:
+      - name: month
+        data_tests: [unique, not_null]
