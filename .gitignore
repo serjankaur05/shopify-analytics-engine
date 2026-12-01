@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+warehouse.duckdb
+warehouse.duckdb.wal
+pipeline/dbt/target/
+pipeline/dbt/logs/
+pipeline/dbt/dbt_packages/
+pipeline/dbt/.user.yml
+logs/
+.env
