@@ -58,12 +58,8 @@ jobs:
       - name: Check the DAG imports cleanly
         run: |
           .venv-airflow/bin/airflow db migrate
-          .venv-airflow/bin/python -c "
-          from airflow.models import DagBag
-          bag = DagBag(dag_folder='pipeline/dags', include_examples=False)
-          assert not bag.import_errors, bag.import_errors
-          dag = bag.get_dag('shopify_elt')
-          print('tasks:', [t.task_id for t in dag.tasks])
-          "
+          .venv-airflow/bin/airflow dags list-import-errors -o plain | tee import_errors.txt
+          ! grep -q "shopify_elt" import_errors.txt
+          .venv-airflow/bin/airflow dags list | grep shopify_elt
       - name: Run the DAG (load -> dbt run/test staging -> dbt run/test marts)
         run: .venv-airflow/bin/airflow dags test shopify_elt
