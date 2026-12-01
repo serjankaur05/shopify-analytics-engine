@@ -1,8 +1,14 @@
 """Airflow DAG: daily ELT run for the Shopify analytics warehouse.
 
-    load_raw  ->  dbt_run_staging  ->  dbt_test_staging  ->  dbt_run_marts  ->  dbt_test_marts
+    load_raw ----------------+
+                             +-> dbt_run_staging -> dbt_test_staging -> dbt_run_marts -> dbt_test_marts
+    check_fivetran_freshness +      (only when USE_FIVETRAN_FEED=true)
 
 * load_raw copies the source file into RAW.SALES untouched and checks the row count.
+* With USE_FIVETRAN_FEED=true, staging also reads the new-orders table that
+  Fivetran syncs from a Google Sheet. check_fivetran_freshness fails the run if
+  Fivetran has not synced in 48 hours, so stale data never reaches the marts.
+  On the duckdb target a simulated sync runs first, since there is no Fivetran.
 * Staging is built and tested before the marts, so a bad load never reaches the
   mart tables. "cautious" selection keeps tests that also need the marts
   (like revenue reconciliation) for the final step.
@@ -28,7 +34,9 @@ DBT_TARGET = "snowflake" if TARGET == "snowflake" else "dev"
 # Executables can be overridden when dbt / the loader live in a different virtualenv than Airflow.
 DBT_BIN = os.environ.get("DBT_BIN", "dbt")
 PYTHON_BIN = os.environ.get("PYTHON_BIN", "python")
-DBT = f"cd {DBT_DIR} && {DBT_BIN} {{cmd}} --profiles-dir . --target {DBT_TARGET}"
+USE_FEED = os.environ.get("USE_FIVETRAN_FEED", "false").lower() == "true"
+DBT_VARS = """ --vars '{"use_fivetran_feed": true}'""" if USE_FEED else ""
+DBT = f"cd {DBT_DIR} && {DBT_BIN} {{cmd}} --profiles-dir . --target {DBT_TARGET}{DBT_VARS}"
 
 default_args = {
     "owner": "data-eng",
@@ -44,7 +52,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     default_args=default_args,
-    tags=["elt", "dbt", TARGET],
+    tags=["elt", "dbt", TARGET] + (["fivetran"] if USE_FEED else []),
 ) as dag:
 
     load_raw = BashOperator(
@@ -59,7 +67,8 @@ with DAG(
 
     dbt_test_staging = BashOperator(
         task_id="dbt_test_staging",
-        bash_command=DBT.format(cmd="test --select source:raw staging --indirect-selection cautious"),
+        bash_command=DBT.format(cmd="test --select source:raw source:fivetran_sheets staging --indirect-selection cautious"
+                                if USE_FEED else "test --select source:raw staging --indirect-selection cautious"),
     )
 
     dbt_run_marts = BashOperator(
@@ -73,3 +82,18 @@ with DAG(
     )
 
     load_raw >> dbt_run_staging >> dbt_test_staging >> dbt_run_marts >> dbt_test_marts
+
+    if USE_FEED:
+        check_fivetran_freshness = BashOperator(
+            task_id="check_fivetran_freshness",
+            bash_command=DBT.format(cmd="source freshness --select source:fivetran_sheets"),
+        )
+        if TARGET != "snowflake":
+            simulate_fivetran_sync = BashOperator(
+                task_id="simulate_fivetran_sync",
+                bash_command=(f"{PYTHON_BIN} {REPO}/pipeline/fivetran/make_new_orders_feed.py && "
+                              f"{PYTHON_BIN} {REPO}/pipeline/fivetran/simulate_sync.py"),
+            )
+            # after load_raw: a DuckDB file takes one writer at a time
+            load_raw >> simulate_fivetran_sync >> check_fivetran_freshness
+        check_fivetran_freshness >> dbt_run_staging

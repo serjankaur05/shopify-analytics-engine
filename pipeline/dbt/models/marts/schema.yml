@@ -67,3 +67,16 @@ models:
     columns:
       - name: month
         data_tests: [unique, not_null]
+
+  - name: marketing_audiences
+    description: One row per customer with a marketing audience. The model Hightouch syncs to marketing tools.
+    columns:
+      - name: customer_id
+        description: Hightouch's primary key for the sync, so must be unique.
+        data_tests: [unique, not_null]
+      - name: audience
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['vip', 'nurture', 'win_back', 'reactivate']

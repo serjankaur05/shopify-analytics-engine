@@ -21,3 +21,10 @@ vars:
   # Customers' RFM recency is measured from the day after the last order in the data,
   # matching the original Pandas app.
   rfm_snapshot_offset_days: 1
+  # Fivetran feed (pipeline/fivetran/). Off by default so the batch-only pipeline and CI still work.
+  use_fivetran_feed: false
+  feed_start: "2011-12-01"        # history is taken from the batch load before this date, the feed from it onward
+  # Where Fivetran syncs the sheet. Fivetran set up through Snowflake Partner Connect writes to
+  # database PC_FIVETRAN_DB: pass --vars '{fivetran_database: PC_FIVETRAN_DB, ...}' on Snowflake.
+  fivetran_schema: google_sheets
+  fivetran_table: new_orders
