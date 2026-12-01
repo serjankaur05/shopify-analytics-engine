@@ -17,6 +17,7 @@
 Set the warehouse with the environment variable ELT_TARGET:
   duckdb (default, local file)  or  snowflake (needs SNOWFLAKE_* env vars).
 """
+import json
 import os
 from datetime import datetime, timedelta
 
@@ -35,8 +36,15 @@ DBT_TARGET = "snowflake" if TARGET == "snowflake" else "dev"
 DBT_BIN = os.environ.get("DBT_BIN", "dbt")
 PYTHON_BIN = os.environ.get("PYTHON_BIN", "python")
 USE_FEED = os.environ.get("USE_FIVETRAN_FEED", "false").lower() == "true"
-DBT_VARS = """ --vars '{"use_fivetran_feed": true}'""" if USE_FEED else ""
-DBT = f"cd {DBT_DIR} && {DBT_BIN} {{cmd}} --profiles-dir . --target {DBT_TARGET}{DBT_VARS}"
+_vars = {"use_fivetran_feed": True} if USE_FEED else {}
+if USE_FEED and os.environ.get("FIVETRAN_DATABASE"):   # e.g. PC_FIVETRAN_DB from Snowflake Partner Connect
+    _vars["fivetran_database"] = os.environ["FIVETRAN_DATABASE"]
+DBT_VARS = f" --vars '{json.dumps(_vars)}'" if _vars else ""
+
+
+def dbt(cmd: str) -> str:
+    """Shell command for one dbt step against the chosen target."""
+    return f"cd {DBT_DIR} && {DBT_BIN} {cmd} --profiles-dir . --target {DBT_TARGET}{DBT_VARS}"
 
 default_args = {
     "owner": "data-eng",
@@ -62,23 +70,23 @@ with DAG(
 
     dbt_run_staging = BashOperator(
         task_id="dbt_run_staging",
-        bash_command=DBT.format(cmd="run --select staging"),
+        bash_command=dbt("run --select staging"),
     )
 
     dbt_test_staging = BashOperator(
         task_id="dbt_test_staging",
-        bash_command=DBT.format(cmd="test --select source:raw source:fivetran_sheets staging --indirect-selection cautious"
+        bash_command=dbt("test --select source:raw source:fivetran_sheets staging --indirect-selection cautious"
                                 if USE_FEED else "test --select source:raw staging --indirect-selection cautious"),
     )
 
     dbt_run_marts = BashOperator(
         task_id="dbt_run_marts",
-        bash_command=DBT.format(cmd="run --select marts"),
+        bash_command=dbt("run --select marts"),
     )
 
     dbt_test_marts = BashOperator(
         task_id="dbt_test_marts",
-        bash_command=DBT.format(cmd="test --select marts"),
+        bash_command=dbt("test --select marts"),
     )
 
     load_raw >> dbt_run_staging >> dbt_test_staging >> dbt_run_marts >> dbt_test_marts
@@ -86,7 +94,7 @@ with DAG(
     if USE_FEED:
         check_fivetran_freshness = BashOperator(
             task_id="check_fivetran_freshness",
-            bash_command=DBT.format(cmd="source freshness --select source:fivetran_sheets"),
+            bash_command=dbt("source freshness --select source:fivetran_sheets"),
         )
         if TARGET != "snowflake":
             simulate_fivetran_sync = BashOperator(
