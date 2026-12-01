@@ -1,0 +1,6 @@
+# Local / CI pipeline: DuckDB warehouse + dbt
+dbt-core>=1.10,<2
+dbt-duckdb>=1.9,<2
+duckdb>=1.1
+pandas>=2.0
+pytest>=8
