@@ -42,7 +42,7 @@ The goal is to demonstrate end-to-end data product skills:
 - Covers December 2009 – December 2011
 - A UK-based online gift retailer
 - Includes cancellations (negative quantities), which are filtered out during cleaning
-- Approximately 500,000+ line items
+- 1,067,371 raw invoice lines (805,549 after cleaning)
 
 ---
 
@@ -86,15 +86,86 @@ Computes **Recency, Frequency, Monetary** scores per customer and assigns segmen
 
 ---
 
+## 🏗 ELT Pipeline: Airflow + Snowflake + dbt
+
+The dashboard above cleans data in Pandas inside the app (ETL). `pipeline/` rebuilds the same logic as a warehouse **ELT pipeline**: raw data is loaded untouched, then transformed and tested with SQL inside the warehouse.
+
+```
+data/shopifydataset.zip  (1,067,371 raw invoice lines)
+      │  load_raw            Airflow task: PUT + COPY INTO, row-count check
+      ▼
+RAW.SALES                    exactly as in the file, including cancellations
+      │  dbt_run_staging  →  dbt_test_staging
+      ▼
+STAGING.STG_SALES            805,549 valid line items
+      │  dbt_run_marts    →  dbt_test_marts
+      ▼
+MARTS.FCT_ORDERS             36,969 orders
+MARTS.DIM_CUSTOMERS          5,878 customers
+MARTS.CUSTOMER_RFM           RFM scores + marketing segment per customer
+MARTS.MONTHLY_REVENUE        revenue trend
+```
+
+| Piece | Where | What it does |
+|---|---|---|
+| **Airflow DAG** | `pipeline/dags/shopify_elt.py` | Daily schedule, 5 tasks, 2 retries each. Staging is tested before the marts are built, so a bad load never reaches them. |
+| **Loader** | `pipeline/load_raw.py` | Snowflake: `PUT` to the table stage, `COPY INTO` with `ON_ERROR = ABORT_STATEMENT`. DuckDB for local runs and CI. Fails if the warehouse row count differs from the file. |
+| **dbt models** | `pipeline/dbt/models/` | Staging view with the cleaning rules, plus 4 mart tables. Cross-database macros, so the same SQL runs on Snowflake and DuckDB. |
+| **dbt tests** | `schema.yml`, `pipeline/dbt/tests/` | 29 data tests: not-null, unique, relationships, accepted values, positive amounts, no cancellations, revenue reconciliation across all three grains, every customer scored. |
+| **Reconciliation** | `tests/test_reconciliation.py` | pytest recomputes the dashboard's numbers in Pandas and checks the warehouse matches, down to every customer's lifetime value. |
+| **CI** | `.github/workflows/elt.yml` | On every push: load + `dbt build` + pytest, and a full `airflow dags test` run of the DAG. |
+
+### Data-quality finding
+A warn-level dbt test found **26,124 exact duplicate invoice lines** (24,712 distinct lines repeated) in the cleaned data. They are kept so the warehouse matches the original dashboard; the test makes the issue visible on every run instead of hiding it.
+
+### Run it locally (DuckDB, no accounts needed)
+```bash
+pip install -r pipeline/requirements.txt
+python pipeline/load_raw.py --target duckdb          # -> warehouse.duckdb
+cd pipeline/dbt && dbt build --profiles-dir . && cd ../..
+pytest tests/
+```
+
+### Run it on Snowflake
+1. Create a free trial at [signup.snowflake.com](https://signup.snowflake.com).
+2. Set credentials (never commit them):
+   ```bash
+   export SNOWFLAKE_ACCOUNT=<account identifier, e.g. abc12345.ca-central-1.aws>
+   export SNOWFLAKE_USER=<user>  SNOWFLAKE_PASSWORD=<password>
+   export SNOWFLAKE_WAREHOUSE=COMPUTE_WH  SNOWFLAKE_ROLE=ACCOUNTADMIN
+   ```
+3. Run:
+   ```bash
+   pip install -r pipeline/requirements-snowflake.txt
+   python pipeline/load_raw.py --target snowflake
+   cd pipeline/dbt && dbt build --profiles-dir . --target snowflake
+   ```
+
+### Run it with Airflow
+```bash
+pip install apache-airflow
+export AIRFLOW__CORE__DAGS_FOLDER=$PWD/pipeline/dags ELT_TARGET=duckdb   # or snowflake
+airflow standalone          # UI at http://localhost:8080, trigger "shopify_elt"
+# or, without the UI:
+airflow db migrate && airflow dags reserialize && airflow dags test shopify_elt
+```
+
+---
+
 ## 🗂 Project Structure
 
 ```
 shopify-analytics-engine/
-├── data/
-│   └── online_retail_II.csv      # Dataset 
 ├── app.py                         # Streamlit dashboard (main entry point)
-├── requirements.txt               # Python dependencies
-└── README.md                      # This file
+├── data/shopifydataset.zip        # Online Retail II dataset
+├── pipeline/
+│   ├── load_raw.py                # Extract + load into Snowflake or DuckDB
+│   ├── dags/shopify_elt.py        # Airflow DAG
+│   └── dbt/                       # dbt project: models, tests, macros, profiles
+├── tests/test_reconciliation.py   # warehouse vs. Pandas reconciliation
+├── .github/workflows/elt.yml      # CI: dbt build, pytest, Airflow DAG run
+├── requirements.txt               # dashboard dependencies
+└── README.md
 ```
 
 ---
@@ -108,6 +179,11 @@ shopify-analytics-engine/
 | **Plotly** | Interactive charts |
 | **Streamlit** | Dashboard framework |
 | **NumPy** | Numerical operations |
+| **Apache Airflow** | Orchestration: scheduling, task order, retries |
+| **Snowflake** | Cloud data warehouse (production target) |
+| **dbt** | SQL transformations, data tests, lineage |
+| **DuckDB** | Local and CI warehouse |
+| **GitHub Actions** | CI: dbt build, reconciliation tests, DAG run |
 
 ---
 
@@ -115,7 +191,7 @@ shopify-analytics-engine/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/shopify-analytics-engine.git
+git clone https://github.com/serjankaur05/shopify-analytics-engine.git
 cd shopify-analytics-engine
 ```
 

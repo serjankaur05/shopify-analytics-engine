@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_sales
+    description: Valid invoice lines (customer known, positive quantity and price).
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: ordered_at
+        data_tests: [not_null]
+      - name: quantity
+        data_tests:
+          - positive_value
+      - name: unit_price
+        data_tests:
+          - positive_value

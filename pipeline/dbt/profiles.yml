@@ -1,0 +1,18 @@
+# No secrets in this file: everything sensitive comes from environment variables.
+shopify_analytics:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:                      # local DuckDB file, used for development and CI
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../../warehouse.duckdb') }}"
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'SHOPIFY_ANALYTICS') }}"
+      schema: ANALYTICS
+      threads: 4

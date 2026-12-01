@@ -1,0 +1,66 @@
+name: ELT pipeline
+
+on:
+  push:
+    branches: [main, add-elt-pipeline]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  dbt-build:
+    name: Load + dbt build + reconciliation tests (DuckDB)
+    runs-on: ubuntu-latest
+    env:
+      DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r pipeline/requirements.txt
+      - name: Extract + load raw data
+        run: python pipeline/load_raw.py --target duckdb
+      - name: dbt build (models + data tests, in dependency order)
+        working-directory: pipeline/dbt
+        run: |
+          dbt --version
+          dbt build --profiles-dir . --target dev
+      - name: Reconcile warehouse against the Pandas app
+        run: pytest -v tests/
+
+  airflow-dag:
+    name: Run the Airflow DAG end to end
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_HOME: ${{ github.workspace }}/.airflow
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/pipeline/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
+      SHOPIFY_REPO: ${{ github.workspace }}
+      ELT_TARGET: duckdb
+      DBT_BIN: ${{ github.workspace }}/.venv-dbt/bin/dbt
+      PYTHON_BIN: ${{ github.workspace }}/.venv-dbt/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dbt (own venv, so its pins don't clash with Airflow's)
+        run: |
+          python -m venv .venv-dbt
+          .venv-dbt/bin/pip install -r pipeline/requirements.txt
+      - name: Install Airflow
+        run: |
+          python -m venv .venv-airflow
+          .venv-airflow/bin/pip install apache-airflow
+          .venv-airflow/bin/airflow version
+      - name: Check the DAG imports cleanly
+        run: |
+          .venv-airflow/bin/airflow db migrate
+          .venv-airflow/bin/airflow dags list-import-errors -o plain | tee import_errors.txt
+          ! grep -q "shopify_elt" import_errors.txt
+          .venv-airflow/bin/airflow dags reserialize
+          .venv-airflow/bin/airflow dags list | grep shopify_elt
+      - name: Run the DAG (load -> dbt run/test staging -> dbt run/test marts)
+        run: .venv-airflow/bin/airflow dags test shopify_elt

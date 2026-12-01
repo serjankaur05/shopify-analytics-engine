@@ -1,0 +1,4 @@
+# Production warehouse
+-r requirements.txt
+dbt-snowflake>=1.9,<2
+snowflake-connector-python>=3.12
