@@ -2,7 +2,7 @@ name: ELT pipeline
 
 on:
   push:
-    branches: [main, add-elt-pipeline]
+    branches: [main, add-fivetran-hightouch-looker]
   pull_request:
   workflow_dispatch:
 
@@ -26,7 +26,22 @@ jobs:
         run: |
           dbt --version
           dbt build --profiles-dir . --target dev
-      - name: Reconcile warehouse against the Pandas app
+      - name: Reconcile warehouse against the Pandas app, check LookML against the warehouse
+        run: pytest -v tests/
+
+      # Same pipeline with December 2011 arriving through a (simulated) Fivetran sync instead
+      - name: Build the new-orders feed and simulate the Fivetran sync
+        run: |
+          python pipeline/fivetran/make_new_orders_feed.py
+          python pipeline/fivetran/simulate_sync.py
+      - name: dbt source freshness + build with the Fivetran feed
+        working-directory: pipeline/dbt
+        run: |
+          dbt source freshness --profiles-dir . --target dev --vars '{use_fivetran_feed: true}' --select source:fivetran_sheets
+          dbt build --profiles-dir . --target dev --vars '{use_fivetran_feed: true}'
+      - name: Reconcile again (feed + history must equal the original numbers)
+        env:
+          USE_FIVETRAN_FEED: "true"
         run: pytest -v tests/
 
   airflow-dag:
@@ -39,6 +54,7 @@ jobs:
       DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
       SHOPIFY_REPO: ${{ github.workspace }}
       ELT_TARGET: duckdb
+      USE_FIVETRAN_FEED: "true"
       DBT_BIN: ${{ github.workspace }}/.venv-dbt/bin/dbt
       PYTHON_BIN: ${{ github.workspace }}/.venv-dbt/bin/python
     steps:
@@ -62,5 +78,5 @@ jobs:
           ! grep -q "shopify_elt" import_errors.txt
           .venv-airflow/bin/airflow dags reserialize
           .venv-airflow/bin/airflow dags list | grep shopify_elt
-      - name: Run the DAG (load -> dbt run/test staging -> dbt run/test marts)
+      - name: Run the DAG (load + Fivetran sync check -> dbt run/test staging -> dbt run/test marts)
         run: .venv-airflow/bin/airflow dags test shopify_elt
