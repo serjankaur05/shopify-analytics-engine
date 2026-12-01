@@ -60,6 +60,7 @@ jobs:
           .venv-airflow/bin/airflow db migrate
           .venv-airflow/bin/airflow dags list-import-errors -o plain | tee import_errors.txt
           ! grep -q "shopify_elt" import_errors.txt
+          .venv-airflow/bin/airflow dags reserialize
           .venv-airflow/bin/airflow dags list | grep shopify_elt
       - name: Run the DAG (load -> dbt run/test staging -> dbt run/test marts)
         run: .venv-airflow/bin/airflow dags test shopify_elt
