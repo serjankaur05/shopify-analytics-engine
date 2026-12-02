@@ -526,6 +526,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+st.page_link("pages/1_Data_Pipeline.py",
+             label="New: see the Airflow + Fivetran + Snowflake + dbt pipeline and live data-quality checks behind these numbers",
+             icon="🛠️")
+
 # ── Load & process ──
 try:
     with st.spinner("Loading dataset…"):
