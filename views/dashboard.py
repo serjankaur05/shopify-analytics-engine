@@ -402,7 +402,7 @@ all_countries = sorted(orders["country"].unique().tolist())
 selected_countries = country_filter.multiselect(
     "Countries",
     options=all_countries,
-    default=all_countries[:10] if len(all_countries) > 10 else all_countries,
+    default=all_countries,
 )
 
 min_date = orders["order_date"].min().date()
