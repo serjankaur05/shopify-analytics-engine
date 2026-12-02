@@ -99,7 +99,10 @@ def load_snowflake(csv_path: str) -> int:
     )
     cur = con.cursor()
     try:
-        cur.execute(f"CREATE DATABASE IF NOT EXISTS {database}")
+        # Create the database only if it is missing: a least-privilege role (TRANSFORMER) owns
+        # the database but cannot run CREATE DATABASE, even with IF NOT EXISTS.
+        if not cur.execute(f"SHOW DATABASES LIKE '{database}'").fetchall():
+            cur.execute(f"CREATE DATABASE {database}")
         cur.execute(f"USE DATABASE {database}")
         cur.execute("CREATE SCHEMA IF NOT EXISTS RAW")
         cur.execute("USE SCHEMA RAW")
