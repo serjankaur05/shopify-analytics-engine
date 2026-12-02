@@ -74,3 +74,15 @@ def test_every_customer_lifetime_value_matches(wh, pandas_reference):
                            left_on="customer_id", right_index=True, how="outer", indicator=True)
     assert (merged["_merge"] == "both").all(), "customers present on only one side"
     assert (merged["lifetime_value"] - merged["pandas_ltv"]).abs().max() < 0.01
+
+
+@pytest.mark.skipif(os.environ.get("USE_FIVETRAN_FEED", "false").lower() != "true",
+                    reason="only when the Fivetran feed is enabled")
+def test_fivetran_feed_is_used_and_splits_cleanly(wh, pandas_reference):
+    """With the feed on, December 2011 lines come from Fivetran and the rest from the
+    batch load, and together they still match the Pandas numbers (checked above)."""
+    lines = pandas_reference["lines"]
+    dec = (pd.to_datetime(lines["InvoiceDate"]) >= "2011-12-01").sum()
+    split = dict(wh.execute("select source_system, count(*) from staging.stg_sales group by 1").fetchall())
+    assert split.get("fivetran") == dec == 17_305
+    assert split.get("batch_load") == len(lines) - dec

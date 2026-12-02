@@ -16,3 +16,10 @@ models:
       - name: unit_price
         data_tests:
           - positive_value
+      - name: source_system
+        description: Where the row came from, batch_load (historical file) or fivetran (Google Sheet feed).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['batch_load', 'fivetran']
