@@ -2,7 +2,7 @@ name: ELT pipeline
 
 on:
   push:
-    branches: [main, add-fivetran-hightouch-looker]
+    branches: [main, redesign]
   pull_request:
   workflow_dispatch:
 
@@ -28,6 +28,27 @@ jobs:
           dbt build --profiles-dir . --target dev
       - name: Reconcile warehouse against the Pandas app, check LookML against the warehouse
         run: pytest -v tests/
+      - name: Screenshot the Streamlit app
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          streamlit run app.py --server.headless true --server.port 8501 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8501/_stcore/health && break; sleep 2; done
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page(viewport={"width": 1440, "height": 900})
+              for name, url in [("dashboard", "http://localhost:8501/"), ("pipeline", "http://localhost:8501/pipeline")]:
+                  pg.goto(url)
+                  pg.wait_for_timeout(25000)
+                  pg.screenshot(path=f"app_{name}.png", full_page=True)
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-screenshots
+          path: app_*.png
 
       # Same pipeline with December 2011 arriving through a (simulated) Fivetran sync instead
       - name: Build the new-orders feed and simulate the Fivetran sync

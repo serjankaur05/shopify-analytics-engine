@@ -9,38 +9,14 @@ import zipfile
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Data Pipeline · Shopify Analytics Engine", page_icon="📦", layout="wide")
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ui import REPO, card, footer, page_header, section
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "shopifydataset.zip")
-REPO = "https://github.com/serjankaur05/shopify-analytics-engine"
 SNOWFLAKE_RUN = f"{REPO}/actions/runs/46795686068"
 FEED_START = "2011-12-01"
-
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
-html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-.stApp { background-color: #0d0f14; color: #e2e8f0; }
-[data-testid="stSidebar"] { background-color: #111318 !important; border-right: 1px solid #1e2130; }
-.section-header { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #4f46e5; margin-bottom: 4px; }
-.section-title { font-size: 22px; font-weight: 600; color: #e2e8f0; margin-bottom: 16px; border-bottom: 1px solid #1e2130; padding-bottom: 12px; }
-.card { background: linear-gradient(135deg, #151823 0%, #1a1f2e 100%); border: 1px solid #1e2540; border-radius: 12px; padding: 18px 22px; height: 100%; }
-.card .label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; margin-bottom: 8px; }
-.card .value { font-size: 26px; font-weight: 600; color: #f1f5f9; font-family: 'DM Mono', monospace; }
-.card .sub { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.5; }
-.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; margin-right: 6px; }
-.pass { background: #12301f; color: #6ee7a8; } .warn { background: #3a2412; color: #f5b27a; }
-.note { color: #94a3b8; font-size: 14px; line-height: 1.6; }
-.note code { color: #c4b5fd; }
-[data-testid="stDataFrame"] { border: 1px solid #1e2130; border-radius: 10px; overflow: hidden; }
-</style>
-""", unsafe_allow_html=True)
-
-
-def card(label, value, sub=""):
-    return f"<div class='card'><div class='label'>{label}</div><div class='value'>{value}</div><div class='sub'>{sub}</div></div>"
-
 
 @st.cache_data
 def quality_report(path: str) -> dict:
@@ -76,23 +52,18 @@ def quality_report(path: str) -> dict:
 
 
 # ── Header ──
-st.markdown(f"""
-<div style='margin-bottom:24px;'>
-  <div style='font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#4f46e5; font-weight:600; margin-bottom:4px;'>Behind the dashboard</div>
-  <h1 style='font-size:32px; font-weight:600; color:#f1f5f9; margin:0;'>Data Pipeline</h1>
-  <p style='color:#94a3b8; margin-top:8px; font-size:15px; max-width:900px;'>
-  The dashboard cleans data in Pandas. The same logic also runs as a warehouse <b>ELT pipeline</b>:
-  Airflow loads the raw data into Snowflake untouched, Fivetran syncs new orders from a Google Sheet,
-  and dbt cleans, models and tests everything inside the warehouse.
-  &nbsp;<a href='{REPO}' style='color:#818cf8'>Code on GitHub</a></p>
-</div>
-""", unsafe_allow_html=True)
+page_header(
+    "Behind the dashboard",
+    "Data Pipeline",
+    "The dashboard cleans data in Pandas. The same logic also runs as a warehouse ELT pipeline: "
+    "Airflow loads the raw data into Snowflake untouched, Fivetran syncs new orders from a Google Sheet, "
+    f"and dbt cleans, models and tests everything inside the warehouse. <a href='{REPO}'>Code on GitHub</a>",
+)
 
-st.image(os.path.join(ROOT, "docs", "pipeline_architecture_dark.png"), use_container_width=True)
+st.image(os.path.join(ROOT, "docs", "pipeline_architecture.png"), use_container_width=True)
 
 # ── Live checks ──
-st.markdown("<div style='height:24px'></div><div class='section-header'>Running live on this dataset</div>"
-            "<div class='section-title'>Data Quality Checks</div>", unsafe_allow_html=True)
+section("Running live on this dataset", "Data Quality Checks")
 
 try:
     with st.spinner("Running checks on 1M+ rows…"):
@@ -108,7 +79,7 @@ c2.markdown(card("Rows removed", f"{q['raw'] - q['clean']:,}",
             unsafe_allow_html=True)
 c3.markdown(card("Clean line items", f"{q['clean']:,}", f"{q['orders']:,} orders · {q['customers']:,} customers"),
             unsafe_allow_html=True)
-c4.markdown(card("Duplicate lines found", f"{q['dups']:,}", f"{q['dup_groups']:,} line items appear more than once"),
+c4.markdown(card("Duplicate lines found", f"{q['dups']:,}", f"{q['dup_groups']:,} line items appear more than once", "warn"),
             unsafe_allow_html=True)
 
 st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
@@ -137,8 +108,7 @@ with st.expander(f"See the most repeated lines ({q['dup_groups']:,} in total)"):
     st.dataframe(q["dup_sample"], use_container_width=True, hide_index=True)
 
 # ── Warehouse ──
-st.markdown("<div style='height:24px'></div><div class='section-header'>Snowflake · dbt</div>"
-            "<div class='section-title'>Warehouse Models</div>", unsafe_allow_html=True)
+section("Snowflake · dbt", "Warehouse Models")
 
 models = pd.DataFrame([
     ["staging", "stg_sales", "one row per valid line item", f"{q['clean']:,}", "view",
@@ -152,8 +122,7 @@ models = pd.DataFrame([
 ], columns=["Layer", "Model", "Grain", "Rows", "Materialized", "Contents"])
 st.dataframe(models, use_container_width=True, hide_index=True)
 
-st.markdown("<div style='height:24px'></div><div class='section-header'>Latest run on Snowflake</div>"
-            "<div class='section-title'>Production Run</div>", unsafe_allow_html=True)
+section("Latest run on Snowflake", "Production Run")
 
 r1, r2, r3, r4 = st.columns(4)
 r1.markdown(card("Airflow DAG", "success", "load → freshness check → dbt staging → dbt marts · 50 s"),
@@ -166,12 +135,8 @@ r4.markdown(card("Audiences", "2,424 win-back", "1,360 nurture · 1,290 vip · 8
 
 st.markdown(f"""
 <p class='note' style='margin-top:14px'>Run on 1 December 2026 against Snowflake, with the totals matching this dashboard exactly.
-<a href='{SNOWFLAKE_RUN}' style='color:#818cf8'>Full run log</a> ·
+<a href='{SNOWFLAKE_RUN}' >Full run log</a> ·
 Every push also runs the pipeline in CI on DuckDB, twice (batch only and with a simulated Fivetran sync), plus the full Airflow DAG.</p>
 """, unsafe_allow_html=True)
 
-st.markdown(f"""
-<div style='margin-top:48px; padding-top:24px; border-top:1px solid #1e2130; text-align:center; color:#334155; font-size:12px;'>
-    Shopify Analytics Engine · Airflow · Fivetran · Snowflake · dbt · <a href='{REPO}' style='color:#475569'>GitHub</a>
-</div>
-""", unsafe_allow_html=True)
+footer()
