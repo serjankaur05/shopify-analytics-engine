@@ -10,6 +10,8 @@ jobs:
   dbt-build:
     name: Load + dbt build + reconciliation tests (DuckDB)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
     steps:
@@ -45,10 +47,14 @@ jobs:
                   pg.screenshot(path=f"app_{name}.png", full_page=True)
               b.close()
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-screenshots
-          path: app_*.png
+      - name: Publish screenshots to the ci-screenshots branch
+        if: github.event_name == 'push'
+        run: |
+          mkdir /tmp/shots && cp app_*.png /tmp/shots/
+          cd /tmp/shots && git init -q && git checkout -q -b ci-screenshots
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "app screenshots ${GITHUB_SHA::7}" --allow-empty -a 2>/dev/null || true
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "app screenshots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
 
       # Same pipeline with December 2011 arriving through a (simulated) Fivetran sync instead
       - name: Build the new-orders feed and simulate the Fivetran sync
