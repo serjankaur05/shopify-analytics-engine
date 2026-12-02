@@ -526,9 +526,15 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-st.page_link("pages/1_Data_Pipeline.py",
-             label="New: see the Airflow + Fivetran + Snowflake + dbt pipeline and live data-quality checks behind these numbers",
-             icon="🛠️")
+# Link to the pipeline page. If the page registry isn't available (e.g. the app started
+# before the page was added), fall back to a plain link so the dashboard never breaks.
+try:
+    st.page_link("pages/1_Data_Pipeline.py",
+                 label="See the Airflow + Fivetran + Snowflake + dbt pipeline and live data-quality checks behind these numbers",
+                 icon="🛠️")
+except Exception:
+    st.markdown("🛠️ [See the Airflow + Fivetran + Snowflake + dbt pipeline and live data-quality checks "
+                "behind these numbers](Data_Pipeline)")
 
 # ── Load & process ──
 try:
