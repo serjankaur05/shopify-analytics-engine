@@ -93,3 +93,42 @@ jobs:
           for row in cur.execute("select audience, count(*) from marts.marketing_audiences group by 1 order by 2 desc"):
               print(f"  audience {row[0]:<22}{row[1]:>16,}")
           EOF
+
+  airflow-snowflake:
+    name: Run the Airflow DAG against Snowflake
+    needs: snowflake
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+      SNOWFLAKE_USER: DBT_USER
+      SNOWFLAKE_ROLE: TRANSFORMER
+      SNOWFLAKE_WAREHOUSE: TRANSFORMING_WH
+      SNOWFLAKE_DATABASE: SHOPIFY_ANALYTICS
+      ELT_TARGET: snowflake
+      USE_FIVETRAN_FEED: ${{ inputs.use_fivetran_feed }}
+      FIVETRAN_DATABASE: FIVETRAN_DATABASE
+      AIRFLOW_HOME: ${{ github.workspace }}/.airflow
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/pipeline/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      SHOPIFY_REPO: ${{ github.workspace }}
+      DBT_BIN: ${{ github.workspace }}/.venv-dbt/bin/dbt
+      PYTHON_BIN: ${{ github.workspace }}/.venv-dbt/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dbt + Snowflake connector (own venv)
+        run: |
+          python -m venv .venv-dbt
+          .venv-dbt/bin/pip install -r pipeline/requirements-snowflake.txt
+      - name: Install Airflow
+        run: |
+          python -m venv .venv-airflow
+          .venv-airflow/bin/pip install apache-airflow
+      - name: Run the DAG on Snowflake (load_raw -> freshness -> dbt staging -> dbt marts)
+        run: |
+          .venv-airflow/bin/airflow db migrate
+          .venv-airflow/bin/airflow dags reserialize
+          .venv-airflow/bin/airflow dags test shopify_elt
