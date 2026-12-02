@@ -78,12 +78,24 @@ def load_snowflake(csv_path: str) -> int:
     import snowflake.connector
 
     database = os.environ.get("SNOWFLAKE_DATABASE", "SHOPIFY_ANALYTICS")
+    auth = {}
+    if os.environ.get("SNOWFLAKE_PRIVATE_KEY"):
+        # Key-pair auth (Snowflake is retiring passwords): PEM text in the env var.
+        from cryptography.hazmat.primitives import serialization
+        key = serialization.load_pem_private_key(
+            os.environ["SNOWFLAKE_PRIVATE_KEY"].encode(), password=None)
+        auth["private_key"] = key.private_bytes(
+            encoding=serialization.Encoding.DER,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption())
+    else:
+        auth["password"] = os.environ["SNOWFLAKE_PASSWORD"]
     con = snowflake.connector.connect(
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
-        password=os.environ["SNOWFLAKE_PASSWORD"],
         role=os.environ.get("SNOWFLAKE_ROLE", "ACCOUNTADMIN"),
         warehouse=os.environ.get("SNOWFLAKE_WAREHOUSE", "COMPUTE_WH"),
+        **auth,
     )
     cur = con.cursor()
     try:
