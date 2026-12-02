@@ -1,0 +1,80 @@
+name: Run pipeline on Snowflake
+
+# Runs the full ELT pipeline against the real Snowflake warehouse:
+#   load raw file -> check Fivetran feed freshness -> dbt build (models + tests) -> report counts.
+# Start it from the Actions tab ("Run workflow"). Needs two repository secrets:
+#   SNOWFLAKE_ACCOUNT      account identifier, e.g. orgname-accountname
+#   SNOWFLAKE_PRIVATE_KEY  DBT_USER's private key (PEM text), see pipeline/snowflake/
+on:
+  workflow_dispatch:
+    inputs:
+      use_fivetran_feed:
+        description: "Read December 2011 orders from the Fivetran Google Sheets feed"
+        type: boolean
+        default: true
+
+jobs:
+  snowflake:
+    name: Load + dbt build on Snowflake
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+      SNOWFLAKE_USER: DBT_USER
+      SNOWFLAKE_ROLE: TRANSFORMER
+      SNOWFLAKE_WAREHOUSE: TRANSFORMING_WH
+      SNOWFLAKE_DATABASE: SHOPIFY_ANALYTICS
+      USE_FEED: ${{ inputs.use_fivetran_feed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r pipeline/requirements-snowflake.txt
+      - name: Choose dbt vars
+        run: |
+          if [ "$USE_FEED" = "true" ]; then
+            echo 'DBT_VARS={"use_fivetran_feed": true, "fivetran_database": "FIVETRAN_DATABASE"}' >> "$GITHUB_ENV"
+          else
+            echo 'DBT_VARS={}' >> "$GITHUB_ENV"
+          fi
+      - name: Extract + load raw data into SHOPIFY_ANALYTICS.RAW.SALES
+        run: python pipeline/load_raw.py --target snowflake
+      - name: dbt debug (connection check)
+        working-directory: pipeline/dbt
+        run: dbt debug --profiles-dir . --target snowflake
+      - name: Fivetran source freshness
+        if: ${{ inputs.use_fivetran_feed }}
+        working-directory: pipeline/dbt
+        run: dbt source freshness --profiles-dir . --target snowflake --vars "$DBT_VARS" --select source:fivetran_sheets
+      - name: dbt build (models + data tests)
+        working-directory: pipeline/dbt
+        run: dbt build --profiles-dir . --target snowflake --vars "$DBT_VARS"
+      - name: Report row counts from Snowflake
+        run: |
+          python - <<'EOF'
+          import os
+          import snowflake.connector
+          from cryptography.hazmat.primitives import serialization
+          key = serialization.load_pem_private_key(os.environ["SNOWFLAKE_PRIVATE_KEY"].encode(), password=None)
+          con = snowflake.connector.connect(
+              account=os.environ["SNOWFLAKE_ACCOUNT"], user=os.environ["SNOWFLAKE_USER"],
+              role=os.environ["SNOWFLAKE_ROLE"], warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+              database=os.environ["SNOWFLAKE_DATABASE"],
+              private_key=key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
+                                            serialization.NoEncryption()))
+          cur = con.cursor()
+          for label, sql in [
+              ("raw.sales rows", "select count(*) from raw.sales"),
+              ("staging.stg_sales line items", "select count(*) from staging.stg_sales"),
+              ("marts.fct_orders orders", "select count(*) from marts.fct_orders"),
+              ("marts.dim_customers customers", "select count(*) from marts.dim_customers"),
+              ("total revenue", "select round(sum(order_value), 2) from marts.fct_orders"),
+          ]:
+              print(f"{label:<32}{cur.execute(sql).fetchone()[0]:>16,}")
+          for row in cur.execute("select source_system, count(*) from staging.stg_sales group by 1 order by 1"):
+              print(f"  from {row[0]:<26}{row[1]:>16,}")
+          for row in cur.execute("select audience, count(*) from marts.marketing_audiences group by 1 order by 2 desc"):
+              print(f"  audience {row[0]:<22}{row[1]:>16,}")
+          EOF
