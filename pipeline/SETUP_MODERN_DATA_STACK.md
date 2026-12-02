@@ -4,7 +4,7 @@ The pipeline already runs end to end with Airflow, Snowflake and dbt. These step
 the rest of the modern data stack around it:
 
 ```
-Google Sheet "new_orders"  --Fivetran-->  PC_FIVETRAN_DB.GOOGLE_SHEETS.NEW_ORDERS --+
+Google Sheet "new_orders"  --Fivetran-->  FIVETRAN_DATABASE.GOOGLE_SHEETS.NEW_ORDERS --+
 data/shopifydataset.zip    --load_raw-->  SHOPIFY_ANALYTICS.RAW.SALES --------------+--dbt-->  MARTS
                                                                                               |
                                       Looker / Looker Studio  <-- reads marts ----------------+
@@ -33,9 +33,12 @@ from that date from Fivetran, so nothing is counted twice.
 2. **Name the range.** Select all data (A1:H25527), then **Data > Named ranges**, name it `new_orders`.
    Fivetran's Google Sheets connector syncs a named range (if your Fivetran version
    offers syncing a whole sheet instead, that works too).
-3. **Connect Fivetran.** In Snowflake: **Admin > Partner Connect > Fivetran > Connect**,
-   then **Go to Fivetran**. This creates the Fivetran account plus `PC_FIVETRAN_DB`,
-   `PC_FIVETRAN_ROLE` and a warehouse for it.
+3. **Connect Fivetran to Snowflake.** Run [`snowflake/fivetran_destination.sql`](snowflake/fivetran_destination.sql)
+   with **Run All** (it creates `FIVETRAN_USER`, `FIVETRAN_ROLE`, `FIVETRAN_WAREHOUSE`,
+   `FIVETRAN_DATABASE`, with key-pair auth). In Fivetran add a **Snowflake** destination: host
+   `<org>-<account>.snowflakecomputing.com`, database `FIVETRAN_DATABASE`, auth `KEY_PAIR`,
+   user `FIVETRAN_USER`, role `FIVETRAN_ROLE`, Snowflake Native Table, warehouse `FIVETRAN_WAREHOUSE`.
+   (Snowflake Partner Connect is an alternative; it uses `PC_FIVETRAN_DB` instead.)
 4. **Add the connector.** In Fivetran: **Add connector > Google Sheets**.
    Destination schema `google_sheets`, table `new_orders`, paste the sheet URL, pick the
    `new_orders` named range, then **Save & Test** and start the initial sync.
@@ -43,11 +46,11 @@ from that date from Fivetran, so nothing is counted twice.
 6. **Run the pipeline with the feed:**
    ```bash
    cd pipeline/dbt
-   VARS='{use_fivetran_feed: true, fivetran_database: PC_FIVETRAN_DB}'
+   VARS='{use_fivetran_feed: true, fivetran_database: FIVETRAN_DATABASE}'
    dbt source freshness --profiles-dir . --target snowflake --vars "$VARS" --select source:fivetran_sheets
    dbt build --profiles-dir . --target snowflake --vars "$VARS"
    ```
-   With Airflow instead: `export ELT_TARGET=snowflake USE_FIVETRAN_FEED=true FIVETRAN_DATABASE=PC_FIVETRAN_DB`.
+   With Airflow instead: `export ELT_TARGET=snowflake USE_FIVETRAN_FEED=true FIVETRAN_DATABASE=FIVETRAN_DATABASE`.
 7. **Check it** in Snowflake:
    ```sql
    select source_system, count(*) from shopify_analytics.staging.stg_sales group by 1;
