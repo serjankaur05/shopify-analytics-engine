@@ -46,11 +46,12 @@ grant select on all tables    in schema shopify_analytics.marts to role pc_hight
 grant select on future tables in schema shopify_analytics.marts to role pc_hightouch_role;
 
 -- ---------- Fivetran feed: dbt may read it ----------
--- Partner Connect puts Fivetran's data in PC_FIVETRAN_DB; the sheet lands in schema GOOGLE_SHEETS.
-grant usage  on database pc_fivetran_db to role transformer;
-grant usage  on schema pc_fivetran_db.google_sheets to role transformer;
-grant select on all tables    in schema pc_fivetran_db.google_sheets to role transformer;
-grant select on future tables in schema pc_fivetran_db.google_sheets to role transformer;
+-- Fivetran writes to FIVETRAN_DATABASE (created by pipeline/snowflake/fivetran_destination.sql);
+-- the sheet lands in schema GOOGLE_SHEETS. With Partner Connect instead, use PC_FIVETRAN_DB.
+grant usage  on database fivetran_database to role transformer;
+grant usage  on schema fivetran_database.google_sheets to role transformer;
+grant select on all tables    in schema fivetran_database.google_sheets to role transformer;
+grant select on future tables in schema fivetran_database.google_sheets to role transformer;
 
 -- ---------- people ----------
 -- Replace <YOUR_USER> with your Snowflake username.

@@ -24,7 +24,7 @@ vars:
   # Fivetran feed (pipeline/fivetran/). Off by default so the batch-only pipeline and CI still work.
   use_fivetran_feed: false
   feed_start: "2011-12-01"        # history is taken from the batch load before this date, the feed from it onward
-  # Where Fivetran syncs the sheet. Fivetran set up through Snowflake Partner Connect writes to
-  # database PC_FIVETRAN_DB: pass --vars '{fivetran_database: PC_FIVETRAN_DB, ...}' on Snowflake.
+  # Where Fivetran syncs the sheet. On Snowflake pass --vars '{fivetran_database: FIVETRAN_DATABASE, ...}'
+  # (or PC_FIVETRAN_DB if Fivetran was set up through Snowflake Partner Connect).
   fivetran_schema: google_sheets
   fivetran_table: new_orders
