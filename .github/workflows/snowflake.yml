@@ -39,6 +39,21 @@ jobs:
           else
             echo 'DBT_VARS={}' >> "$GITHUB_ENV"
           fi
+      - name: Check credentials (prints only non-secret fingerprints)
+        run: |
+          python - <<'EOF'
+          import base64, hashlib, os, re
+          from cryptography.hazmat.primitives import serialization
+          acct = os.environ.get("SNOWFLAKE_ACCOUNT", "")
+          ok = re.fullmatch(r"[A-Za-z0-9_]+-[A-Za-z0-9_]+|[A-Za-z0-9_]+(\.[A-Za-z0-9-]+){0,3}", acct) is not None
+          print(f"SNOWFLAKE_ACCOUNT: {len(acct)} chars, format {'OK' if ok else 'UNEXPECTED (no https://, no .snowflakecomputing.com, no spaces)'}")
+          pem = os.environ.get("SNOWFLAKE_PRIVATE_KEY", "")
+          print("SNOWFLAKE_PRIVATE_KEY: starts with BEGIN PRIVATE KEY:", pem.strip().startswith("-----BEGIN PRIVATE KEY-----"))
+          key = serialization.load_pem_private_key(pem.encode(), password=None)
+          der = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+          print("public key fingerprint:", "SHA256:" + base64.b64encode(hashlib.sha256(der).digest()).decode())
+          print("expected for DBT_USER:   SHA256:wgDyZgtnMZPt4VkVYpIB4189tKV3aMIkvmQw5ox5bf4=")
+          EOF
       - name: Extract + load raw data into SHOPIFY_ANALYTICS.RAW.SALES
         run: python pipeline/load_raw.py --target snowflake
       - name: dbt debug (connection check)
