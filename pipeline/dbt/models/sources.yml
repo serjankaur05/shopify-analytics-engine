@@ -12,3 +12,23 @@ sources:
             data_tests: [not_null]
           - name: invoice_date
             data_tests: [not_null]
+
+  - name: fivetran_sheets
+    description: New orders synced by Fivetran's Google Sheets connector (see pipeline/fivetran/README.md).
+    database: "{{ var('fivetran_database', target.database) }}"
+    schema: "{{ var('fivetran_schema', 'google_sheets') }}"
+    config:
+      enabled: "{{ var('use_fivetran_feed', false) | as_bool }}"
+    loaded_at_field: _fivetran_synced
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 48, period: hour}
+    tables:
+      - name: new_orders
+        identifier: "{{ var('fivetran_table', 'new_orders') }}"
+        description: One row per sheet row, plus Fivetran's _row and _fivetran_synced columns.
+        columns:
+          - name: invoice
+            data_tests: [not_null]
+          - name: _fivetran_synced
+            data_tests: [not_null]

@@ -115,6 +115,18 @@ MARTS.MONTHLY_REVENUE        revenue trend
 | **Reconciliation** | `tests/test_reconciliation.py` | pytest recomputes the dashboard's numbers in Pandas and checks the warehouse matches, down to every customer's lifetime value. |
 | **CI** | `.github/workflows/elt.yml` | On every push: load + `dbt build` + pytest, and a full `airflow dags test` run of the DAG. |
 
+### Fivetran, Hightouch and Looker
+The pipeline extends to the rest of the modern data stack. Setup steps: [`pipeline/SETUP_MODERN_DATA_STACK.md`](pipeline/SETUP_MODERN_DATA_STACK.md).
+
+| Tool | Where | What it does |
+|---|---|---|
+| **Fivetran** | `pipeline/fivetran/`, `stg_sales.sql` | New orders (Dec 2011) sync from a Google Sheet; dbt unions them with the batch history, split on `feed_start` so no order is counted twice. A freshness check in the DAG stops the run if Fivetran hasn't synced in 48 hours. |
+| **Hightouch** | `marts/marketing_audiences.sql` | Reverse ETL: every customer labelled `vip`, `nurture`, `win_back` or `reactivate` from their RFM segment, ready to sync to marketing tools. |
+| **Looker** | `pipeline/looker/` | LookML model with *Orders* and *Marketing Audiences* explores; CI checks every referenced column exists in the warehouse. |
+| **Access control** | `pipeline/snowflake/access_control.sql` | Least-privilege Snowflake roles: dbt writes staging/marts, BI and Hightouch read marts only. |
+
+CI runs the whole pipeline twice: batch only, and with a simulated Fivetran sync. Both must reconcile to the same 805,549 line items, 36,969 orders and 5,878 customers.
+
 ### Data-quality finding
 A warn-level dbt test found **26,124 exact duplicate invoice lines** (24,712 distinct lines repeated) in the cleaned data. They are kept so the warehouse matches the original dashboard; the test makes the issue visible on every run instead of hiding it.
 
@@ -183,6 +195,9 @@ shopify-analytics-engine/
 | **Snowflake** | Cloud data warehouse (production target) |
 | **dbt** | SQL transformations, data tests, lineage |
 | **DuckDB** | Local and CI warehouse |
+| **Fivetran** | Managed ingestion (Google Sheets feed) |
+| **Hightouch** | Reverse ETL of marketing audiences |
+| **Looker / LookML** | Semantic model and dashboards |
 | **GitHub Actions** | CI: dbt build, reconciliation tests, DAG run |
 
 ---
