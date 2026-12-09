@@ -62,7 +62,7 @@ the full traces are on the [`agent-results`](../../tree/agent-results) branch.
 | **Routed (3B, 7B for 22% of questions)** | **74.1%** | 80% | 50% | 67% | **100%** | **94.4%** | 7.1% | **13.0 s** |
 
 - **Routing**: sending only the 22% of questions the router marks complex to 7B
-  keeps 74.1% accuracy (3.7 points below 7B everywhere) at a **3.9× lower median
+  keeps 74.1% accuracy (7B alone: 77.8%) at a **3.9× lower median
   latency** (13.0 s vs 50.6 s), and every guardrail case passes.
 - **Groundedness catches hallucinations**: the 1.5B model's answers were only 50%
   grounded. It reported, for example, "12345" churned customers, a number no
@@ -78,6 +78,6 @@ the full traces are on the [`agent-results`](../../tree/agent-results) branch.
   - return the real column names with every SQL error
   - tell a model that answers right after a failed query to fix it (at most twice)
   - retry a turn in JSON text mode when the provider loses a tool call
-- **Still wrong**: all models count line items as orders on "How many orders
+- **Still wrong**: 3B and 7B count line items as orders on "How many orders
   came from Germany?", and "share of revenue from repeat customers" fails
   everywhere. Both are prompt or schema-design work for the next round.
