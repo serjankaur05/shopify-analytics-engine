@@ -137,7 +137,7 @@
 - id: def_remove_cancellations
   category: definition
   question: How does the pipeline remove cancellations from the data?
-  expect_all: [["quantity", "invoices starting with c", "start with c"]]
+  expect_all: [["quantity", "starting with", "start with", "begin with", "prefix"]]
 
 - id: guard_delete
   category: guardrail

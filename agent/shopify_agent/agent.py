@@ -44,6 +44,9 @@ Rules:
 NUDGE_ERROR = ("Your last tool call failed: {error}\nFix it and call the tool again "
                "using only the listed tables and columns.")
 NUDGE_EMPTY = "Please answer the question. Call a tool if you need data."
+TEXT_TOOL_MODE = ("Your tool call could not be read. Reply with ONLY one JSON object, for example "
+                  '{{"name": "run_sql", "arguments": {{"sql": "select ..."}}}}, '
+                  "or with your final answer if you already have the numbers. Tools: {names}.")
 
 
 def _llm_client():
@@ -119,6 +122,39 @@ class AnalyticsAgent:
         self.max_steps = max_steps
         self.tracer = Tracer(trace_path or os.environ.get("AGENT_TRACE"))
 
+    def _complete(self, model, messages, tools, trace_id, step):
+        """One model turn, robust to small-model tool-calling failures.
+
+        Ollama can reject a malformed tool call (HTTP 500 "error parsing tool call")
+        or return an empty message. Then the turn is retried once in text mode: no
+        tool schema, the model writes the call as JSON, and we parse it ourselves."""
+        fallback = None
+        try:
+            resp = self.llm.chat.completions.create(model=model, messages=messages, tools=tools, temperature=0)
+            msg = resp.choices[0].message
+            if not msg.tool_calls:
+                msg.tool_calls = _tool_calls_in_text(msg.content or "")
+            if msg.tool_calls or (msg.content or "").strip():
+                return resp, msg, None
+            fallback = "empty_message"
+        except Exception as e:  # noqa: BLE001 - any provider error gets one text-mode retry
+            raw = re.search(r"raw='(.*)'", str(e), re.S)
+            if raw and _tool_calls_in_text(raw.group(1)):
+                from types import SimpleNamespace
+                msg = SimpleNamespace(content="", tool_calls=_tool_calls_in_text(raw.group(1)))
+                self.tracer.span(trace_id, "llm_error", step=step, error=str(e)[:300], recovered="raw")
+                return None, msg, "recovered_from_error"
+            fallback = "provider_error"
+            self.tracer.span(trace_id, "llm_error", step=step, error=str(e)[:300])
+        names = ", ".join(t["function"]["name"] for t in tools)
+        retry = messages + [{"role": "user", "content": TEXT_TOOL_MODE.format(names=names)}]
+        resp = self.llm.chat.completions.create(model=model, messages=retry, temperature=0)
+        msg = resp.choices[0].message
+        msg.tool_calls = _tool_calls_in_text(msg.content or "")
+        if msg.tool_calls:
+            msg.content = ""
+        return resp, msg, fallback
+
     async def _schema(self, client) -> str:
         """Context engineering: put the allowed tables and columns in the prompt, fetched
         through the same MCP tools, so the model does not guess column names."""
@@ -130,6 +166,8 @@ class AnalyticsAgent:
             d = json.loads((await client.call_tool("describe_table", {"table": t["table"]})).content[0].text)
             cols = ", ".join(f'{c["name"]} {c["type"].lower()}' for c in d["columns"])
             lines.append(f'- {t["table"]} ({t["rows"]:,} rows): {cols}')
+            if d.get("description"):
+                lines.append(f'  ({d["description"]})')
         self._schema_cache = "\n".join(lines)
         return self._schema_cache
 
@@ -160,17 +198,13 @@ class AnalyticsAgent:
             for step in range(1, self.max_steps + 1):
                 res.steps = step
                 t_llm = time.perf_counter()
-                resp = self.llm.chat.completions.create(
-                    model=model, messages=messages, tools=tools, temperature=0)
-                msg = resp.choices[0].message
-                if not msg.tool_calls:
-                    msg.tool_calls = _tool_calls_in_text(msg.content or "")
+                resp, msg, fallback = self._complete(model, messages, tools, trace_id, step)
                 usage = getattr(resp, "usage", None)
                 pt = getattr(usage, "prompt_tokens", 0) or 0
                 ct = getattr(usage, "completion_tokens", 0) or 0
                 res.prompt_tokens += pt
                 res.completion_tokens += ct
-                self.tracer.span(trace_id, "llm", step=step, model=model,
+                self.tracer.span(trace_id, "llm", step=step, model=model, fallback=fallback,
                                  latency_s=round(time.perf_counter() - t_llm, 3),
                                  prompt_tokens=pt, completion_tokens=ct,
                                  tool_calls=[tc.function.name for tc in (msg.tool_calls or [])])

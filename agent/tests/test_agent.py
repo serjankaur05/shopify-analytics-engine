@@ -134,6 +134,8 @@ class ScriptedLLM:
 
     def create(self, **kwargs):
         kind, payload = self.turns.pop(0)
+        if kind == "raise":
+            raise RuntimeError(payload)
         if kind == "tool":
             calls = [SimpleNamespace(id=f"c{i}", function=SimpleNamespace(name=n, arguments=json.dumps(a)))
                      for i, (n, a) in enumerate(payload)]
@@ -208,3 +210,29 @@ def test_tool_call_written_as_text_is_recovered():
     r = asyncio.run(AnalyticsAgent(mcp_server=server, llm=llm, model="fake").ask("How many customers are there?"))
     assert r.tool_calls[0]["status"] == "ok" and "5878" in r.tool_calls[0]["output"]
     assert r.answer == "There are 5,878 customers."
+
+
+@needs_db
+def test_empty_message_falls_back_to_text_tool_mode():
+    server = build_server(DB, "analyst", KnowledgeBase(HashingEmbedder()))
+    llm = ScriptedLLM([
+        ("final", ""),  # tool call lost by the provider
+        ("final", '{"name": "run_sql", "arguments": {"sql": "select count(*) from marts.dim_customers"}}'),
+        ("final", "There are 5,878 customers."),
+    ])
+    r = asyncio.run(AnalyticsAgent(mcp_server=server, llm=llm, model="fake").ask("How many customers are there?"))
+    assert r.tool_calls[0]["status"] == "ok"
+    assert r.answer == "There are 5,878 customers."
+
+
+@needs_db
+def test_provider_tool_parse_error_is_recovered():
+    server = build_server(DB, "analyst", KnowledgeBase(HashingEmbedder()))
+    raw = '{"name": "run_sql", "arguments": {"sql": "select count(*) from marts.fct_orders"}}'
+    llm = ScriptedLLM([
+        ("raise", f"Error code: 500 - error parsing tool call: raw='{raw}'"),
+        ("final", "There are 36,969 orders."),
+    ])
+    r = asyncio.run(AnalyticsAgent(mcp_server=server, llm=llm, model="fake").ask("How many orders are in the data?"))
+    assert r.tool_calls[0]["status"] == "ok" and "36969" in r.tool_calls[0]["output"]
+    assert r.completed

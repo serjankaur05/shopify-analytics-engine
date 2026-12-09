@@ -34,6 +34,19 @@ def _jsonable(v):
     return v
 
 
+# One-line descriptions put in front of the model with each table's columns.
+TABLE_DOCS = {
+    "marts.fct_orders": "one row per order (invoice); order_value is the order's revenue in GBP; "
+                        "line_items is the number of product lines in that order, not an order count",
+    "marts.dim_customers": "one row per customer; orders = that customer's number of orders; "
+                           "lifetime_value = total revenue from the customer",
+    "marts.customer_rfm": "one row per customer; frequency = orders, monetary = lifetime revenue (GBP), "
+                          "recency_days = days since last order; segment is the RFM segment",
+    "marts.marketing_audiences": "one row per customer; audience is vip, nurture, win_back or reactivate",
+    "marts.monthly_revenue": "one row per month; month is the first day of the month (timestamp)",
+}
+
+
 def build_server(db_path: str | None = None, role: str | None = None, kb: KnowledgeBase | None = None) -> MCPServer:
     db_path = db_path or os.environ.get("DUCKDB_PATH", "warehouse.duckdb")
     role = role or os.environ.get("AGENT_ROLE", "analyst")
@@ -71,7 +84,8 @@ def build_server(db_path: str | None = None, role: str | None = None, kb: Knowle
         cols = con.execute(
             "select column_name, data_type from information_schema.columns "
             "where table_schema = ? and table_name = ? order by ordinal_position", [schema, tbl]).fetchall()
-        return json.dumps({"table": name, "columns": [{"name": c, "type": t} for c, t in cols]})
+        return json.dumps({"table": name, "description": TABLE_DOCS.get(name, ""),
+                           "columns": [{"name": c, "type": t} for c, t in cols]})
 
     @server.tool()
     def run_sql(sql: str) -> str:
