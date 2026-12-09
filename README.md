@@ -164,6 +164,10 @@ airflow db migrate && airflow dags reserialize && airflow dags test shopify_elt
 
 ---
 
+## 🤖 Analytics Agent: MCP + RAG + Guardrails + Evaluation
+
+[`agent/`](agent/) adds a tool-calling AI agent on top of the warehouse. An **MCP server** gives the model four tools (search the knowledge base, list and describe tables, run SQL). Definitions come from a **Chroma** vector index (RAG), every query passes a **SQL guardrail** (read-only, role-based table access, no file or network functions), a **router** sends hard questions to a larger model, and an **evaluation pipeline** scores accuracy, groundedness, tool errors, guardrails, latency and tokens on open-source Qwen2.5 models. See [agent/README.md](agent/README.md).
+
 ## 🗂 Project Structure
 
 ```

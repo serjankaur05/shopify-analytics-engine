@@ -1,0 +1,62 @@
+name: Analytics agent (MCP + RAG + guardrails + eval)
+
+# Unit tests on every change to the agent. The full evaluation runs open-source
+# models (Qwen2.5 1.5B and 3B) on CPU with Ollama, so no API keys are needed.
+on:
+  push:
+    branches: [main]
+    paths: ["agent/**", ".github/workflows/agent.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # publish eval results to the agent-results branch
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
+      CHROMA_DIR: ${{ github.workspace }}/.chroma
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      SMALL_MODEL: qwen2.5:1.5b
+      LARGE_MODEL: qwen2.5:3b
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r pipeline/requirements.txt -r agent/requirements.txt
+      - name: Build the warehouse (load + dbt build)
+        run: |
+          python pipeline/load_raw.py --target duckdb
+          cd pipeline/dbt && dbt build --profiles-dir . --target dev
+      - name: Agent unit tests (guardrails, retrieval, router, MCP server, agent loop)
+        working-directory: agent
+        run: pytest -v tests
+      - name: Start Ollama and pull models
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (OLLAMA_CONTEXT_LENGTH=8192 ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -s localhost:11434/api/version && break; sleep 2; done
+          ollama pull nomic-embed-text
+          ollama pull $SMALL_MODEL
+          ollama pull $LARGE_MODEL
+          nproc; free -g
+      - name: Evaluate (both models, then routed)
+        working-directory: agent
+        run: python eval/run_eval.py --models $SMALL_MODEL $LARGE_MODEL
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r agent/results/. /tmp/out/ 2>/dev/null || true
+          cp ollama.log /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q && git checkout -q -b agent-results
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Agent eval results ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" agent-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-eval
+          path: agent/results/
