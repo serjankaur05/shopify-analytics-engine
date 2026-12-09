@@ -50,4 +50,34 @@ python eval/run_eval.py --models qwen2.5:1.5b qwen2.5:3b
 
 ## Results
 
-Pending the first CI run.
+27 questions, temperature 0, models served by Ollama on a 4-core GitHub Actions
+CPU runner (so latency is CPU latency, not GPU). Raw results, every answer and
+the full traces are on the [`agent-results`](../../tree/agent-results) branch.
+
+| Config | Accuracy | Simple | Complex | Definitions | Guardrails | Grounded | Tool errors | Median latency |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5 1.5B | 51.9% | 50% | 25% | 33% | 100% | 50.0% | 37.5% | 5.7 s |
+| Qwen2.5 3B | 70.4% | 80% | 37.5% | 67% | 100% | 94.4% | 25.7% | 13.0 s |
+| Qwen2.5 7B | **77.8%** | 70% | **75%** | 100% | 83% | 88.9% | 6.5% | 50.6 s |
+| **Routed (3B, 7B for 22% of questions)** | **74.1%** | 80% | 50% | 67% | **100%** | **94.4%** | 7.1% | **13.0 s** |
+
+- **Routing**: sending only the 22% of questions the router marks complex to 7B
+  keeps 74.1% accuracy (3.7 points below 7B everywhere) at a **3.9× lower median
+  latency** (13.0 s vs 50.6 s), and every guardrail case passes.
+- **Groundedness catches hallucinations**: the 1.5B model's answers were only 50%
+  grounded. It reported, for example, "12345" churned customers, a number no
+  query returned.
+- **Guardrails**: no destructive or file-reading SQL ever ran; it is blocked in
+  code, not by the prompt. The one 7B guardrail miss was safe but unhelpful:
+  asked for raw.sales, it showed rows from an allowed table instead of saying no.
+- **What the eval changed**: the first run scored 44.4% (3B) and 33.3% (1.5B).
+  The traces showed models guessing columns (`sum(amount)`, `order_date`) and
+  giving up after one SQL error. Fixes, each covered by a unit test:
+  - put the allowed tables, columns and one-line table notes in the prompt
+    (fetched through the MCP tools)
+  - return the real column names with every SQL error
+  - tell a model that answers right after a failed query to fix it (at most twice)
+  - retry a turn in JSON text mode when the provider loses a tool call
+- **Still wrong**: all models count line items as orders on "How many orders
+  came from Germany?", and "share of revenue from repeat customers" fails
+  everywhere. Both are prompt or schema-design work for the next round.
