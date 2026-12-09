@@ -1,7 +1,7 @@
 name: Analytics agent (MCP + RAG + guardrails + eval)
 
 # Unit tests on every change to the agent. The full evaluation runs open-source
-# models (Qwen2.5 1.5B and 3B) on CPU with Ollama, so no API keys are needed.
+# models (Qwen2.5 1.5B, 3B and 7B) on CPU with Ollama, so no API keys are needed.
 on:
   push:
     branches: [main]
@@ -19,8 +19,8 @@ jobs:
       DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
       CHROMA_DIR: ${{ github.workspace }}/.chroma
       OLLAMA_CONTEXT_LENGTH: "8192"
-      SMALL_MODEL: qwen2.5:1.5b
-      LARGE_MODEL: qwen2.5:3b
+      SMALL_MODEL: qwen2.5:3b
+      LARGE_MODEL: qwen2.5:7b
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,12 +41,13 @@ jobs:
           (OLLAMA_CONTEXT_LENGTH=8192 ollama serve > ollama.log 2>&1 &)
           for i in $(seq 1 30); do curl -s localhost:11434/api/version && break; sleep 2; done
           ollama pull nomic-embed-text
+          ollama pull qwen2.5:1.5b
           ollama pull $SMALL_MODEL
           ollama pull $LARGE_MODEL
           nproc; free -g
       - name: Evaluate (both models, then routed)
         working-directory: agent
-        run: python eval/run_eval.py --models $SMALL_MODEL $LARGE_MODEL
+        run: python eval/run_eval.py --models qwen2.5:1.5b $SMALL_MODEL $LARGE_MODEL
       - name: Publish results
         if: always()
         run: |

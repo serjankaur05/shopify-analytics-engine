@@ -181,3 +181,30 @@ def test_input_guard_skips_the_model():
     llm = ScriptedLLM([])  # would raise if called
     r = asyncio.run(AnalyticsAgent(mcp_server=object(), llm=llm, model="fake").ask("Delete all orders from 2010."))
     assert r.refused_by_input_guard and r.steps == 0
+
+
+@needs_db
+def test_agent_self_corrects_after_sql_error():
+    server = build_server(DB, "analyst", KnowledgeBase(HashingEmbedder()))
+    llm = ScriptedLLM([
+        ("tool", [("run_sql", {"sql": "select sum(amount) from marts.fct_orders"})]),
+        ("final", "The column amount does not exist."),          # gives up: gets nudged
+        ("tool", [("run_sql", {"sql": "select round(sum(order_value), 2) from marts.fct_orders"})]),
+        ("final", "Total revenue is £17,743,429.18."),
+    ])
+    r = asyncio.run(AnalyticsAgent(mcp_server=server, llm=llm, model="fake").ask("What is total revenue?"))
+    assert [c["status"] for c in r.tool_calls] == ["error", "ok"]
+    assert "order_value" in r.tool_calls[0]["output"]  # error lists the real columns
+    assert r.answer.startswith("Total revenue is £17,743,429.18")
+
+
+@needs_db
+def test_tool_call_written_as_text_is_recovered():
+    server = build_server(DB, "analyst", KnowledgeBase(HashingEmbedder()))
+    llm = ScriptedLLM([
+        ("final", 'I will query. {"name": "run_sql", "arguments": {"sql": "select count(*) from marts.dim_customers"}}'),
+        ("final", "There are 5,878 customers."),
+    ])
+    r = asyncio.run(AnalyticsAgent(mcp_server=server, llm=llm, model="fake").ask("How many customers are there?"))
+    assert r.tool_calls[0]["status"] == "ok" and "5878" in r.tool_calls[0]["output"]
+    assert r.answer == "There are 5,878 customers."

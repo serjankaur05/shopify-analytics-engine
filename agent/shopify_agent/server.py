@@ -84,7 +84,16 @@ def build_server(db_path: str | None = None, role: str | None = None, kb: Knowle
             cols = [d[0] for d in cur.description]
             rows = [[_jsonable(x) for x in r] for r in cur.fetchall()]
         except duckdb.Error as e:
-            return f"SQL ERROR: {str(e).splitlines()[0]}"
+            msg = str(e).splitlines()[0]
+            # Help the model fix the query: list the real columns of the tables it used.
+            hints = []
+            for t in sorted(ROLE_TABLES[role]):
+                if t.split(".")[1] in sql.lower():
+                    cols = [r[0] for r in con.execute(
+                        "select column_name from information_schema.columns where table_schema = ? "
+                        "and table_name = ? order by ordinal_position", t.split(".")).fetchall()]
+                    hints.append(f"{t} columns: {', '.join(cols)}")
+            return "SQL ERROR: " + msg + ("\n" + "\n".join(hints) if hints else "")
         return json.dumps({"columns": cols, "rows": rows, "row_count": len(rows)})
 
     @server.tool()

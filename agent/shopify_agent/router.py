@@ -31,8 +31,8 @@ class Route:
 
 
 def models() -> dict[str, str]:
-    return {"small": os.environ.get("SMALL_MODEL", "qwen2.5:1.5b"),
-            "large": os.environ.get("LARGE_MODEL", "qwen2.5:3b")}
+    return {"small": os.environ.get("SMALL_MODEL", "qwen2.5:3b"),
+            "large": os.environ.get("LARGE_MODEL", "qwen2.5:7b")}
 
 
 def route(question: str) -> Route:

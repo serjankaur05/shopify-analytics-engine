@@ -16,7 +16,7 @@ Metrics per model:
 model the router picks for it, so routing costs no extra model calls.
 
 usage:
-  python eval/run_eval.py --models qwen2.5:1.5b qwen2.5:3b [--only total_orders,...]
+  python eval/run_eval.py --models qwen2.5:1.5b qwen2.5:3b qwen2.5:7b --small qwen2.5:3b --large qwen2.5:7b
 Writes results/agent_eval.json, results/agent_eval.md and results/agent_traces.jsonl.
 """
 from __future__ import annotations
@@ -165,12 +165,16 @@ async def run_model(model: str, questions: list[dict], refs: dict, trace: str) -
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", nargs=2, default=[os.environ.get("SMALL_MODEL", "qwen2.5:1.5b"),
-                                                  os.environ.get("LARGE_MODEL", "qwen2.5:3b")],
-                    metavar=("SMALL", "LARGE"))
+    ap.add_argument("--models", nargs="+", help="models to evaluate (default: SMALL_MODEL LARGE_MODEL)")
+    ap.add_argument("--small", default=os.environ.get("SMALL_MODEL", "qwen2.5:3b"))
+    ap.add_argument("--large", default=os.environ.get("LARGE_MODEL", "qwen2.5:7b"))
     ap.add_argument("--only", default="")
     args = ap.parse_args()
-    os.environ["SMALL_MODEL"], os.environ["LARGE_MODEL"] = args.models
+    os.environ["SMALL_MODEL"], os.environ["LARGE_MODEL"] = args.small, args.large
+    args.models = args.models or [args.small, args.large]
+    for m in (args.small, args.large):
+        if m not in args.models:
+            args.models.append(m)
 
     questions = yaml.safe_load((ROOT / "eval" / "questions.yaml").read_text())
     if args.only:
@@ -186,7 +190,7 @@ def main() -> None:
     Path(trace).unlink(missing_ok=True)
     per_model = {m: asyncio.run(run_model(m, questions, refs, trace)) for m in args.models}
 
-    small, large = args.models
+    small, large = args.small, args.large
     routed = []
     for i, q in enumerate(questions):
         tier = route(q["question"]).tier
