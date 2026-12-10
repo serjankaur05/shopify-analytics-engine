@@ -1,6 +1,6 @@
 """Retrieval over the business knowledge base, stored in a Chroma vector database.
 
-The knowledge base (agent/knowledge/*.md) holds metric definitions, segment
+The knowledge base (agent/knowledge/*.txt) holds metric definitions, segment
 rules, table docs and data-quality notes. Each "## " section becomes one chunk,
 embedded and stored in Chroma; search_docs returns the closest chunks so the
 agent can ground definitions ("what counts as revenue?") instead of guessing.
@@ -60,7 +60,7 @@ class HashingEmbedder:
 
 def load_chunks(knowledge_dir: Path = KNOWLEDGE_DIR) -> list[dict]:
     chunks = []
-    for path in sorted(knowledge_dir.glob("*.md")):
+    for path in sorted(knowledge_dir.glob("*.txt")):
         text = path.read_text()
         title = text.splitlines()[0].lstrip("# ").strip()
         for section in re.split(r"\n(?=## )", text):

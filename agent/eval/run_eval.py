@@ -17,7 +17,7 @@ model the router picks for it, so routing costs no extra model calls.
 
 usage:
   python eval/run_eval.py --models qwen2.5:1.5b qwen2.5:3b qwen2.5:7b --small qwen2.5:3b --large qwen2.5:7b
-Writes results/agent_eval.json, results/agent_eval.md and results/agent_traces.jsonl.
+Writes results/agent_eval.json, results/agent_eval.txt and results/agent_traces.jsonl.
 """
 from __future__ import annotations
 
@@ -216,7 +216,7 @@ def main() -> None:
     for i, q in enumerate(questions):
         cells = ["PASS" if per_model[m][i]["correct"] else "fail" for m in per_model]
         md.append(f"| {q['id']} | {q['category']} | " + " | ".join(cells) + f" | {routed[i]['tier']} |")
-    (RESULTS / "agent_eval.md").write_text("\n".join(md) + "\n")
+    (RESULTS / "agent_eval.txt").write_text("\n".join(md) + "\n")
     print("\n" + "\n".join(md[:len(summary) + 2]))
 
 

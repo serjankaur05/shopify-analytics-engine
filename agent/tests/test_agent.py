@@ -80,13 +80,13 @@ def test_input_guard(q, allowed):
 # ---------- retrieval ----------
 def test_chunks_cover_every_doc():
     sources = {c["source"] for c in load_chunks()}
-    assert sources == {"metrics.md", "segments.md", "data_quality.md", "tables.md"}
+    assert sources == {"metrics.txt", "segments.txt", "data_quality.txt", "tables.txt"}
 
 
 def test_search_finds_definitions():
     kb = KnowledgeBase(HashingEmbedder())
     hits = kb.search("win_back audience discount to bring them back", k=3)
-    assert any(h["source"] == "segments.md" and "win_back" in h["text"] for h in hits)
+    assert any(h["source"] == "segments.txt" and "win_back" in h["text"] for h in hits)
     assert any("cancellation" in h["text"].lower() for h in kb.search("are cancellations included in revenue", k=3))
 
 

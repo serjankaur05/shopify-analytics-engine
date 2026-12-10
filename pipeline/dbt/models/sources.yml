@@ -14,7 +14,7 @@ sources:
             data_tests: [not_null]
 
   - name: fivetran_sheets
-    description: New orders synced by Fivetran's Google Sheets connector (see pipeline/fivetran/README.md).
+    description: New orders synced by Fivetran's Google Sheets connector.
     database: "{{ var('fivetran_database', target.database) }}"
     schema: "{{ var('fivetran_schema', 'google_sheets') }}"
     config:

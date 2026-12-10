@@ -4,7 +4,7 @@
 // Postgres totals against the exact expected totals.
 //
 // It runs the same scenario once per mode (exactly-once, autocommit) and
-// writes results/streaming_results.json, results/streaming_results.md and a
+// writes results/streaming_results.json, results/streaming_results.txt and a
 // lag time series per mode (results/lag_<mode>.csv).
 package main
 
@@ -108,7 +108,7 @@ func main() {
 	}
 	b, _ := json.MarshalIndent(map[string]any{"expected": exp, "results": results}, "", "  ")
 	_ = os.WriteFile(filepath.Join(*out, "streaming_results.json"), b, 0o644)
-	_ = os.WriteFile(filepath.Join(*out, "streaming_results.md"), []byte(markdown(results)), 0o644)
+	_ = os.WriteFile(filepath.Join(*out, "streaming_results.txt"), []byte(markdown(results)), 0o644)
 	fmt.Print(markdown(results))
 }
 
