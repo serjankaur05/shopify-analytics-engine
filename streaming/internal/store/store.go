@@ -44,9 +44,24 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := pool.Exec(ctx, schema); err != nil {
+	// Several consumers start at once; serialize schema creation with an advisory lock.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		pool.Close()
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(8675309)"); err != nil {
+		pool.Close()
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, schema); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("schema: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		pool.Close()
+		return nil, err
 	}
 	return &Store{Pool: pool}, nil
 }

@@ -103,7 +103,12 @@ func Run(ctx context.Context, cfg Config, st *store.Store) (Stats, error) {
 	if err != nil {
 		return stats, err
 	}
-	defer cl.Close()
+	defer func() {
+		// With BlockRebalanceOnPoll, leaving the group waits for the blocked
+		// rebalance, so release it before closing.
+		cl.AllowRebalance()
+		cl.Close()
+	}()
 
 	for {
 		fetches := cl.PollFetches(ctx)
