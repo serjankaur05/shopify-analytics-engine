@@ -69,8 +69,8 @@ func main() {
 	partitions := flag.Int("partitions", 12, "topic partitions")
 	passes := flag.Int("passes", 10, "dataset replays")
 	rate := flag.Int("rate", 15000, "producer events/second")
-	killAfter := flag.Duration("kill-after", 8*time.Second, "SIGKILL consumer c2 this long after the producer starts")
-	addAfter := flag.Duration("add-after", 16*time.Second, "start consumer c4 this long after the producer starts")
+	killAfter := flag.Duration("kill-after", 8*time.Second, "SIGKILL consumer c2 this long after the producer starts (0 = never)")
+	addAfter := flag.Duration("add-after", 16*time.Second, "start consumer c4 this long after the producer starts (0 = never)")
 	flag.Parse()
 	log.SetFlags(log.Ltime)
 
@@ -162,7 +162,7 @@ func runMode(ctx context.Context, mode string, adm *kadm.Client, st *store.Store
 	go func() { _ = prod.Wait(); close(prodDone) }()
 
 	var series []sample
-	killed, added := false, false
+	killed, added := c.killAfter == 0, c.addAfter == 0
 	var killTime time.Time
 	killedAt := map[int32]int64{} // partition -> next_offset when c2 was killed
 	recovered := map[int32]float64{}
@@ -278,6 +278,9 @@ func runMode(ctx context.Context, mode string, adm *kadm.Client, st *store.Store
 	}
 	if len(recovered) < len(killedAt) {
 		r.RecoveryS = -1 // some killed partitions never resumed
+	}
+	if c.killAfter == 0 {
+		r.RecoveryS = 0
 	}
 	if r.EndToEndS > 0 {
 		r.EventsPerSec = float64(exp.Events) / r.EndToEndS
