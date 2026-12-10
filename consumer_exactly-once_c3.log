@@ -1,0 +1,10 @@
+{"event":"assigned","consumer":"c3","partitions":[2 3 7 11],"ts":1796874088389}
+{"event":"revoked","consumer":"c3","partitions":[],"ts":1796874100924}
+{"event":"assigned","consumer":"c3","partitions":[5 6],"ts":1796874100932}
+{"event":"revoked","consumer":"c3","partitions":[],"ts":1796874104439}
+{"event":"revoked","consumer":"c3","partitions":[7 11],"ts":1796874104444}
+{"event":"assigned","consumer":"c3","partitions":[],"ts":1796874104444}
+{"event":"revoked","consumer":"c3","partitions":[],"ts":1796874104444}
+{"event":"assigned","consumer":"c3","partitions":[],"ts":1796874104949}
+{"event":"revoked","consumer":"c3","partitions":[2 3 5 6],"ts":1796874112644}
+{"consumer":"c3","event":"exit","stats":{"polled":146193,"applied":146193,"fenced":0}}

@@ -1,0 +1,5 @@
+{"event":"assigned","consumer":"c4","partitions":[],"ts":1796874136825}
+{"event":"revoked","consumer":"c4","partitions":[],"ts":1796874137326}
+{"event":"assigned","consumer":"c4","partitions":[7 9 10 11],"ts":1796874137330}
+{"event":"revoked","consumer":"c4","partitions":[7 9 10 11],"ts":1796874145777}
+{"consumer":"c4","event":"exit","stats":{"polled":62495,"applied":62495,"fenced":0}}

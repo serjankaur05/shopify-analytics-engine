@@ -1,0 +1,15 @@
+?   	github.com/serjankaur05/shopify-analytics-engine/streaming/cmd/chaos	[no test files]
+?   	github.com/serjankaur05/shopify-analytics-engine/streaming/cmd/consumer	[no test files]
+?   	github.com/serjankaur05/shopify-analytics-engine/streaming/cmd/producer	[no test files]
+=== RUN   TestExactlyOnceAcrossConsumerChanges
+--- PASS: TestExactlyOnceAcrossConsumerChanges (1.85s)
+PASS
+ok  	github.com/serjankaur05/shopify-analytics-engine/streaming/internal/consumer	1.862s
+?   	github.com/serjankaur05/shopify-analytics-engine/streaming/internal/events	[no test files]
+?   	github.com/serjankaur05/shopify-analytics-engine/streaming/internal/producer	[no test files]
+=== RUN   TestExactlyOnceFencesStaleBatches
+--- PASS: TestExactlyOnceFencesStaleBatches (0.02s)
+=== RUN   TestAutocommitCountsRedeliveries
+--- PASS: TestAutocommitCountsRedeliveries (0.01s)
+PASS
+ok  	github.com/serjankaur05/shopify-analytics-engine/streaming/internal/store	0.033s

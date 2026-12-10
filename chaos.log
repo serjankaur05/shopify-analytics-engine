@@ -1,0 +1,72 @@
+03:41:19 === exactly-once: 369690 events (36969 orders x 10 passes), 12 partitions
+03:41:35 SIGKILL c2 at 8.0s (it last committed partitions [1 5 6 10])
+03:41:43 started c4 at 16.0s
+03:41:52 {
+  "mode": "exactly-once",
+  "partitions": 12,
+  "consumers": 3,
+  "producer": {
+    "produced": 369690,
+    "failed": 0,
+    "seconds": 24.642858497,
+    "events_per_sec": 15001.912219112313
+  },
+  "expected_events": 369690,
+  "counted_events": 369690,
+  "distinct_events": 369690,
+  "duplicates": 0,
+  "lost": 0,
+  "revenue_diff_pennies": 0,
+  "countries_wrong": 0,
+  "exact": true,
+  "killed_at_s": 8.000633515,
+  "killed_partitions": [
+    1,
+    5,
+    6,
+    10
+  ],
+  "recovery_s": 5.748633518,
+  "max_lag": 30738,
+  "end_to_end_s": 25.001283572,
+  "end_to_end_events_per_sec": 14786.840801007176,
+  "timed_out": false
+}
+03:41:52 === autocommit: 369690 events (36969 orders x 10 passes), 12 partitions
+03:42:08 SIGKILL c2 at 8.0s (it last committed partitions [1 5 6 10])
+03:42:16 started c4 at 16.0s
+03:42:25 {
+  "mode": "autocommit",
+  "partitions": 12,
+  "consumers": 3,
+  "producer": {
+    "produced": 369690,
+    "failed": 0,
+    "seconds": 24.641969593,
+    "events_per_sec": 15002.453379579576
+  },
+  "expected_events": 369690,
+  "counted_events": 404466,
+  "distinct_events": 369690,
+  "duplicates": 34776,
+  "lost": 0,
+  "revenue_diff_pennies": 1745280230,
+  "countries_wrong": 37,
+  "exact": false,
+  "killed_at_s": 8.000995072,
+  "killed_partitions": [
+    1,
+    5,
+    6,
+    10
+  ],
+  "recovery_s": 6.246102827,
+  "max_lag": 31863,
+  "end_to_end_s": 25.000995458,
+  "end_to_end_events_per_sec": 14787.011206055955,
+  "timed_out": false
+}
+| mode | expected | counted | duplicates | lost | revenue diff (pennies) | exact | recovery after SIGKILL | max lag | end-to-end events/s |
+|---|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| exactly-once | 369690 | 369690 | 0 | 0 | 0 | true | 5.7 s | 30738 | 14787 |
+| autocommit | 369690 | 404466 | 34776 | 0 | 1745280230 | false | 6.2 s | 31863 | 14787 |

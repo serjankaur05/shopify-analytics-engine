@@ -1,0 +1,113 @@
+{
+  "expected": {
+    "events": 369690,
+    "pennies": 17743429160,
+    "by_country_pennies": {
+      "Australia": 169968110,
+      "Austria": 23613010,
+      "Bahrain": 1354370,
+      "Belgium": 65753420,
+      "Brazil": 1411870,
+      "Canada": 4883040,
+      "Channel Islands": 44996760,
+      "Cyprus": 24980130,
+      "Czech Republic": 826740,
+      "Denmark": 69862190,
+      "EIRE": 621631110,
+      "European Community": 1300250,
+      "Finland": 29925540,
+      "France": 355257470,
+      "Germany": 431262460,
+      "Greece": 19096190,
+      "Iceland": 5633320,
+      "Israel": 10421090,
+      "Italy": 32550420,
+      "Japan": 47138390,
+      "Korea": 1118510,
+      "Lebanon": 1693880,
+      "Lithuania": 6553740,
+      "Malta": 8099090,
+      "Netherlands": 554232340,
+      "Nigeria": 140390,
+      "Norway": 60109620,
+      "Poland": 10902450,
+      "Portugal": 57285300,
+      "RSA": 1933740,
+      "Saudi Arabia": 145920,
+      "Singapore": 25317060,
+      "Spain": 109178530,
+      "Sweden": 91549720,
+      "Switzerland": 100365340,
+      "Thailand": 3070540,
+      "USA": 8366860,
+      "United Arab Emirates": 9202690,
+      "United Kingdom": 14723147500,
+      "Unspecified": 8613650,
+      "West Indies": 536410
+    }
+  },
+  "results": [
+    {
+      "mode": "exactly-once",
+      "partitions": 12,
+      "consumers": 3,
+      "producer": {
+        "produced": 369690,
+        "failed": 0,
+        "seconds": 24.642858497,
+        "events_per_sec": 15001.912219112313
+      },
+      "expected_events": 369690,
+      "counted_events": 369690,
+      "distinct_events": 369690,
+      "duplicates": 0,
+      "lost": 0,
+      "revenue_diff_pennies": 0,
+      "countries_wrong": 0,
+      "exact": true,
+      "killed_at_s": 8.000633515,
+      "killed_partitions": [
+        1,
+        5,
+        6,
+        10
+      ],
+      "recovery_s": 5.748633518,
+      "max_lag": 30738,
+      "end_to_end_s": 25.001283572,
+      "end_to_end_events_per_sec": 14786.840801007176,
+      "timed_out": false
+    },
+    {
+      "mode": "autocommit",
+      "partitions": 12,
+      "consumers": 3,
+      "producer": {
+        "produced": 369690,
+        "failed": 0,
+        "seconds": 24.641969593,
+        "events_per_sec": 15002.453379579576
+      },
+      "expected_events": 369690,
+      "counted_events": 404466,
+      "distinct_events": 369690,
+      "duplicates": 34776,
+      "lost": 0,
+      "revenue_diff_pennies": 1745280230,
+      "countries_wrong": 37,
+      "exact": false,
+      "killed_at_s": 8.000995072,
+      "killed_partitions": [
+        1,
+        5,
+        6,
+        10
+      ],
+      "recovery_s": 6.246102827,
+      "max_lag": 31863,
+      "end_to_end_s": 25.000995458,
+      "end_to_end_events_per_sec": 14787.011206055955,
+      "timed_out": false
+    }
+  ]
+}
