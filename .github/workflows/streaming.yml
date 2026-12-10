@@ -1,0 +1,74 @@
+name: Kafka streaming crash test
+
+# Replays the warehouse orders through a real Kafka broker into a 3-member Go
+# consumer group, SIGKILLs one consumer mid-stream, and checks the Postgres
+# totals against the exact expected totals, for exactly-once and autocommit modes.
+on:
+  push:
+    branches: [main]
+    paths: ["streaming/**", ".github/workflows/streaming.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # publish results to the streaming-results branch
+
+jobs:
+  streaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      kafka:
+        image: apache/kafka:3.9.0
+        ports: ["9092:9092"]
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stream
+          POSTGRES_PASSWORD: stream
+          POSTGRES_DB: stream
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U stream" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_DSN: postgres://stream:stream@localhost:5432/stream?sslmode=disable
+      DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the warehouse and export orders
+        run: |
+          mkdir -p streaming/results
+          pip install -r pipeline/requirements.txt
+          python pipeline/load_raw.py --target duckdb
+          (cd pipeline/dbt && dbt build --profiles-dir . --target dev > /dev/null)
+          cd streaming && python export_orders.py orders.jsonl
+      - name: Build, vet and test
+        working-directory: streaming
+        run: |
+          set -o pipefail
+          go mod tidy 2>&1 | tee results/build.log
+          cp go.mod go.sum results/
+          go vet ./... 2>&1 | tee -a results/build.log
+          go test -v -count=1 ./... 2>&1 | tee results/test.log
+          go build -o bin/ ./cmd/... 2>&1 | tee -a results/build.log
+      - name: Wait for Kafka
+        run: for i in $(seq 1 60); do (echo > /dev/tcp/localhost/9092) 2>/dev/null && break; sleep 1; done
+      - name: Crash test (exactly-once vs autocommit)
+        working-directory: streaming
+        run: |
+          set -o pipefail
+          ./bin/chaos -brokers localhost:9092 -orders orders.jsonl -bin bin -out results \
+            -partitions 12 -passes 10 -rate 15000 -kill-after 8s -add-after 16s 2>&1 | tee results/chaos.log
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r streaming/results/. /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q && git checkout -q -b streaming-results
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Streaming results ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" streaming-results
