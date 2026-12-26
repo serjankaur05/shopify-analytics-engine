@@ -1,0 +1,4 @@
+azure-search-documents>=11.6
+azure-identity>=1.17
+openai>=1.40
+pytest

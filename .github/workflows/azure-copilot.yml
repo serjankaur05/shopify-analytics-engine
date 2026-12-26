@@ -1,0 +1,40 @@
+name: Azure copilot (Agent Framework + MCP + Azure AI Search)
+
+# Builds and tests the C# copilot and the Python indexer. The smoke test starts the
+# real Python MCP server against a freshly built warehouse and calls it from C#.
+# No Azure resources or keys are needed.
+on:
+  push:
+    branches: [main]
+    paths: ["azure-copilot/**", "agent/shopify_agent/**", ".github/workflows/azure-copilot.yml"]
+  pull_request:
+    paths: ["azure-copilot/**"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DUCKDB_PATH: ${{ github.workspace }}/warehouse.duckdb
+      AGENT_DIR: ${{ github.workspace }}/agent
+      MCP_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install Python packages
+        run: pip install -r pipeline/requirements.txt -r agent/requirements.txt -r azure-copilot/indexer/requirements.txt
+      - name: Indexer tests
+        working-directory: azure-copilot/indexer
+        run: pytest -v
+      - name: Build the warehouse (load + dbt build)
+        run: |
+          python pipeline/load_raw.py --target duckdb
+          cd pipeline/dbt && dbt build --profiles-dir . --target dev
+      - name: Build and test the C# copilot (includes the MCP smoke test)
+        run: dotnet test azure-copilot/tests/ShopifyCopilot.Tests --logger "console;verbosity=normal"
