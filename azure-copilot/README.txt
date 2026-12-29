@@ -3,7 +3,7 @@ Shopify Ops Copilot on Azure
 
 The same Shopify analytics agent as agent/, rebuilt on Microsoft's agent stack:
 
-  - Microsoft Agent Framework (C#/.NET 8): a planner agent that calls two worker agents
+  - Microsoft Agent Framework (C#/.NET 10): a planner agent that calls two worker agents
     as tools, a SQL analyst and a docs researcher
   - Azure OpenAI models hosted in a Microsoft Foundry resource
   - Azure AI Search: hybrid keyword + vector search over the knowledge base
@@ -31,7 +31,7 @@ Layout
 
 Run it
 ------
-  1. Install the .NET 8 SDK, Python 3.12 and the Azure CLI; then `az login`.
+  1. Install the .NET 10 SDK, Python 3.12 and the Azure CLI; then `az login`.
   2. Build the warehouse once (from the repo root):
        pip install -r pipeline/requirements.txt -r agent/requirements.txt
        python pipeline/load_raw.py --target duckdb
