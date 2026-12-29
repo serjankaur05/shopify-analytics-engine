@@ -24,6 +24,7 @@ CHAT_MODEL=${CHAT_MODEL:-gpt-4.1-mini}
 CHAT_VERSION=${CHAT_VERSION:-2025-04-14}
 EMBED_MODEL=${EMBED_MODEL:-text-embedding-3-small}
 EMBED_VERSION=${EMBED_VERSION:-1}
+EMBED_SKU=${EMBED_SKU:-GlobalStandard}             # "Standard" in regions that offer it
 
 # New subscriptions must switch on each service type first (takes a minute or two).
 for ns in Microsoft.CognitiveServices Microsoft.Search; do
@@ -45,7 +46,7 @@ az cognitiveservices account deployment create -n "$FOUNDRY" -g "$RG" \
 az cognitiveservices account deployment show -n "$FOUNDRY" -g "$RG" --deployment-name "$EMBED_MODEL" -o none 2>/dev/null || \
 az cognitiveservices account deployment create -n "$FOUNDRY" -g "$RG" \
   --deployment-name "$EMBED_MODEL" --model-name "$EMBED_MODEL" --model-version "$EMBED_VERSION" \
-  --model-format OpenAI --sku-name Standard --sku-capacity 10 -o none
+  --model-format OpenAI --sku-name "$EMBED_SKU" --sku-capacity 10 -o none
 
 # Free tier of Azure AI Search supports keyword and vector (hybrid) search.
 az search service show -n "$SEARCH" -g "$RG" -o none 2>/dev/null || \
