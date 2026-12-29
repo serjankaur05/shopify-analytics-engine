@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI.Chat;
@@ -16,7 +17,8 @@ public static class CopilotAgents
         "Use list_tables and describe_table before writing SQL. Write one DuckDB SELECT at a time with run_sql. " +
         "If run_sql returns an error, read the hint, fix the query and try again. " +
         "If a query is blocked, answer with aggregates instead of individual customers. " +
-        "Reply with the number(s) and the SQL you used.";
+        "Always execute your final query with run_sql and put the actual values from its result rows in your reply. " +
+        "Never describe results you have not retrieved. Reply with the values and the SQL you used.";
 
     public const string DocsInstructions =
         "You look up business definitions in the knowledge base with search_docs. " +
@@ -27,7 +29,9 @@ public static class CopilotAgents
         "If the question uses a business term (revenue, AOV, VIP, churn, segments), first ask docs_researcher for the definition. " +
         "Then ask sql_analyst for the numbers, passing on the definition. " +
         "Combine the results into a short, plain answer with the figures and one line on how they were computed. " +
-        "Never invent numbers; every figure must come from sql_analyst.";
+        "Never invent numbers; every figure must come from sql_analyst, copied exactly. " +
+        "If sql_analyst returns no figures, or says a query was blocked or declined, tell the user that plainly. " +
+        "Never answer with placeholders such as '(top 1)' or '(highest sum)'.";
 
     public static AIAgent Build(ChatClient chat, IList<AITool> sqlTools, DocsSearch docs)
     {
@@ -43,9 +47,28 @@ public static class CopilotAgents
             instructions: DocsInstructions,
             tools: [AIFunctionFactory.Create(docs.SearchDocs, name: "search_docs")]);
 
+        // The workers are wrapped as tools by hand (rather than AsAIFunction) so each hand-off is traced.
+        AIFunction askSql = AIFunctionFactory.Create(
+            async ([Description("The task for the SQL analyst, with any definitions it needs")] string task) =>
+            {
+                Trace.Step("planner -> sql_analyst", task);
+                return (await sqlAnalyst.RunAsync(task)).ToString();
+            },
+            name: "sql_analyst",
+            description: "Answers questions that need numbers from the Shopify warehouse.");
+
+        AIFunction askDocs = AIFunctionFactory.Create(
+            async ([Description("The business term or topic to look up")] string topic) =>
+            {
+                Trace.Step("planner -> docs_researcher", topic);
+                return (await docsResearcher.RunAsync(topic)).ToString();
+            },
+            name: "docs_researcher",
+            description: "Looks up business definitions and data-quality notes.");
+
         return chat.AsAIAgent(
             name: "planner",
             instructions: PlannerInstructions,
-            tools: [sqlAnalyst.AsAIFunction(), docsResearcher.AsAIFunction()]);
+            tools: [askSql, askDocs]);
     }
 }

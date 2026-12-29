@@ -20,6 +20,7 @@ public sealed class DocsSearch(SearchClient search, EmbeddingClient embeddings, 
                  "marketing audiences, data quality notes). Returns the closest sections.")]
     public async Task<string> SearchDocs([Description("What to look up")] string query)
     {
+        Trace.Step("search_docs", query);
         OpenAIEmbedding embedding = await embeddings.GenerateEmbeddingAsync(query);
 
         var options = new SearchOptions

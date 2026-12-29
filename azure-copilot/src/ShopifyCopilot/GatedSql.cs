@@ -17,13 +17,21 @@ public sealed class GatedSql(McpClient client, IApprover approver)
                  "Queries that return individual customers need a person's approval first.")]
     public async Task<string> RunSql([Description("A single SELECT statement")] string sql)
     {
-        if (ApprovalGate.NeedsApproval(sql) && !await approver.ApproveAsync(sql))
+        Trace.Step("run_sql", sql);
+        if (ApprovalGate.NeedsApproval(sql))
         {
-            return Declined;
+            var approved = await approver.ApproveAsync(sql);
+            Trace.Step("approval", approved ? "approved by you" : "declined by you");
+            if (!approved)
+            {
+                return Declined;
+            }
         }
 
         var result = await client.CallToolAsync("run_sql", new Dictionary<string, object?> { ["sql"] = sql });
-        return McpText.Of(result);
+        var text = McpText.Of(result);
+        Trace.Step("result", text);
+        return text;
     }
 }
 

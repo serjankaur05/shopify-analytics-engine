@@ -46,3 +46,23 @@ public class DocsSearchFormatTests
     public void Says_so_when_nothing_matches() =>
         Assert.Equal("No matching sections.", DocsSearch.Format([]));
 }
+
+public class TraceAndPromptTests
+{
+    [Fact]
+    public void Trace_flattens_and_shortens_long_text()
+    {
+        var line = Trace.OneLine("select a,\n   b\nfrom t " + new string('x', 300));
+        Assert.StartsWith("select a, b from t ", line);
+        Assert.Equal(160, line.Length);
+        Assert.EndsWith("...", line);
+    }
+
+    [Fact]
+    public void Planner_is_told_never_to_use_placeholders() =>
+        Assert.Contains("Never answer with placeholders", CopilotAgents.PlannerInstructions);
+
+    [Fact]
+    public void Sql_analyst_must_report_retrieved_values() =>
+        Assert.Contains("actual values", CopilotAgents.SqlInstructions);
+}
