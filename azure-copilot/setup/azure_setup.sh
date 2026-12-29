@@ -10,7 +10,8 @@
 set -euo pipefail
 
 RG=${RG:-shopify-copilot-rg}
-LOCATION=${LOCATION:-eastus}                 # pick a region your student subscription allows
+LOCATION=${LOCATION:-uksouth}                # Azure for Students only allows some regions; list them with:
+                                             #   az policy assignment list -o json | grep -i -A15 allowedLocations
 SUFFIX=${SUFFIX:-$RANDOM}
 FOUNDRY=${FOUNDRY:-shopify-foundry-$SUFFIX}   # Foundry (Azure AI Services) resource
 SEARCH=${SEARCH:-shopify-search-$SUFFIX}      # Azure AI Search service
@@ -18,6 +19,11 @@ CHAT_MODEL=${CHAT_MODEL:-gpt-4o-mini}
 CHAT_VERSION=${CHAT_VERSION:-2024-07-18}
 EMBED_MODEL=${EMBED_MODEL:-text-embedding-3-small}
 EMBED_VERSION=${EMBED_VERSION:-1}
+
+# New subscriptions must switch on each service type first (takes a minute or two).
+for ns in Microsoft.CognitiveServices Microsoft.Search; do
+  az provider register --namespace "$ns" --wait -o none
+done
 
 az group create -n "$RG" -l "$LOCATION" -o none
 
