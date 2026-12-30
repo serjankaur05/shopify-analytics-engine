@@ -60,7 +60,7 @@ page_header(
     f"and dbt cleans, models and tests everything inside the warehouse. <a href='{REPO}'>Code on GitHub</a>",
 )
 
-st.image(os.path.join(ROOT, "docs", "pipeline_architecture.png"), use_container_width=True)
+st.image(os.path.join(ROOT, "docs", "pipeline_architecture_dark.png"), width="stretch")
 
 # ── Live checks ──
 section("Running live on this dataset", "Data Quality Checks")
@@ -94,7 +94,7 @@ checks = pd.DataFrame([
     ["Quantities and prices are positive", "positive_value (custom generic test)", "PASS"],
     ["Exact duplicate invoice lines", "warn_duplicate_line_items", f"WARN · {q['dups']:,} extra copies"],
 ], columns=["Check", "dbt test", "Result"])
-st.dataframe(checks, use_container_width=True, hide_index=True)
+st.dataframe(checks, width="stretch", hide_index=True)
 
 st.markdown(f"""
 <p class='note'>Total revenue: <b>£{q['revenue_lines']:,.2f}</b> at every level.
@@ -105,7 +105,7 @@ warehouse reconcile exactly with this dashboard.</p>
 """, unsafe_allow_html=True)
 
 with st.expander(f"See the most repeated lines ({q['dup_groups']:,} in total)"):
-    st.dataframe(q["dup_sample"], use_container_width=True, hide_index=True)
+    st.dataframe(q["dup_sample"], width="stretch", hide_index=True)
 
 # ── Warehouse ──
 section("Snowflake · dbt", "Warehouse Models")
@@ -120,7 +120,7 @@ models = pd.DataFrame([
      "vip / nurture / win_back / reactivate, for reverse ETL"],
     ["marts", "monthly_revenue", "one row per month", "25", "table", "revenue, orders, active customers"],
 ], columns=["Layer", "Model", "Grain", "Rows", "Materialized", "Contents"])
-st.dataframe(models, use_container_width=True, hide_index=True)
+st.dataframe(models, width="stretch", hide_index=True)
 
 section("Latest run on Snowflake", "Production Run")
 

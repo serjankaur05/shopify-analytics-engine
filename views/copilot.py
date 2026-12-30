@@ -43,15 +43,15 @@ section("How a question is answered", "Planner and Workers")
 st.graphviz_chart("""
 digraph {
   rankdir=TB; bgcolor="transparent"; nodesep=0.5; ranksep=0.45;
-  node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#c9c4b8", fontname="Inter", fontsize=13, margin="0.2,0.08"];
-  edge [color="#8a94a3", fontname="Inter", fontsize=11, fontcolor="#5b6675"];
-  you [label="Your question", fillcolor="#e6f0ec", color="#2f6f5e"];
-  planner [label="Planner agent\\nplans the steps", fillcolor="#e6f0ec", color="#2f6f5e"];
+  node [shape=box, style="rounded,filled", fillcolor="#0c1c28", color="#2a4a5e", fontcolor="#e6f1f5", fontname="Archivo", fontsize=13, margin="0.2,0.08"];
+  edge [color="#6c8796", fontname="Archivo", fontsize=11, fontcolor="#8aa3b1"];
+  you [label="Your question", fillcolor="#0f3440", color="#7fe7f2"];
+  planner [label="Planner agent\\nplans the steps", fillcolor="#0f3440", color="#7fe7f2"];
   docs [label="Docs researcher"];
   sql [label="SQL analyst"];
   search [label="Azure AI Search\\nhybrid search"];
   mcp [label="MCP server (Python)\\nlist_tables · describe_table · run_sql"];
-  gate [label="Approval gate\\ncustomer-level rows?", fillcolor="#fbeee6", color="#b4542d"];
+  gate [label="Approval gate\\ncustomer-level rows?", fillcolor="#3a2a1c", color="#e8857a"];
   wh [label="DuckDB warehouse\\nsame dbt models as Snowflake"];
   you -> planner;
   planner -> docs [label="definitions"];

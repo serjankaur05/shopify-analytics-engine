@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopify Analytics Engine | Serjan Kaur</title>
+<meta name="description" content="An end-to-end data and AI platform for an online store: Snowflake, dbt, Airflow, Kafka, an AI agent and an Azure copilot. Built by Serjan Kaur.">
+<style>
+@font-face{font-family:"Archivo";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(fonts/archivo-latin-wdth-normal.woff2) format("woff2")}
+:root{
+  --abyss:#07131c; --deep:#0c1c28; --line:#1b3241; --ink:#e6f1f5; --mist:#8aa3b1; --dim:#4f6878;
+  --ice:#7fe7f2; --ice-soft:rgba(127,231,242,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--abyss);color:var(--ink);font-family:"Archivo",system-ui,sans-serif;font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+body{line-height:1.6;font-size:17px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px;border-radius:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* nav */
+.nav{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:28px clamp(20px,5vw,72px)}
+.mark{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:.02em;text-decoration:none;font-size:15px}
+.nav ul{display:flex;gap:32px;list-style:none;font-size:15px;color:var(--mist)}
+.nav ul a{text-decoration:none}
+.nav ul a:hover{color:var(--ink)}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:grid;grid-template-rows:auto minmax(200px,1fr) auto;overflow:hidden;border-bottom:1px solid var(--line)}
+#flow{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-copy{position:relative;z-index:2;padding:clamp(110px,15vh,160px) clamp(20px,5vw,72px) 0;max-width:1100px}
+h1{font-weight:850;font-variation-settings:"wdth" 125;font-size:clamp(44px,7.4vw,112px);line-height:.92;letter-spacing:-.02em}
+.lede{margin-top:28px;max-width:34em;color:var(--mist);font-size:clamp(17px,1.5vw,20px)}
+.lede strong{color:var(--ink);font-weight:500}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
+.btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--ice);transition:background .2s,color .2s}
+.btn.primary{background:var(--ice);color:var(--abyss)}
+.btn.primary:hover{background:#b3f2f8}
+.btn.ghost{color:var(--ice)}
+.btn.ghost:hover{background:var(--ice-soft)}
+
+.gates{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);padding:0 clamp(20px,5vw,72px) 34px;gap:16px}
+.gate{font-size:14px;color:var(--mist);line-height:1.45}
+.gate b{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-bottom:2px}
+.gate .num{color:var(--ice)}
+
+/* sections */
+section{padding:clamp(80px,12vw,150px) clamp(20px,5vw,72px)}
+h2{font-weight:800;font-variation-settings:"wdth" 118;font-size:clamp(32px,4.6vw,60px);line-height:1;letter-spacing:-.015em;max-width:15em}
+.intro{margin-top:20px;color:var(--mist);max-width:36em}
+
+.stages{margin-top:64px;list-style:none;counter-reset:s;border-top:1px solid var(--line)}
+.stage{display:grid;grid-template-columns:70px minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr);gap:32px;padding:34px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.stage::before{counter-increment:s;content:counter(s);font-weight:300;font-variation-settings:"wdth" 125;font-size:30px;color:var(--dim)}
+.stage h3{font-weight:700;font-size:22px;font-variation-settings:"wdth" 110;line-height:1.2}
+.stage h3 small{display:block;font-weight:400;font-size:14px;color:var(--dim);margin-top:6px;font-variation-settings:"wdth" 100}
+.stage p{color:var(--mist);max-width:32em}
+.proof{font-variation-settings:"wdth" 120;font-weight:700;font-size:clamp(26px,2.6vw,36px);line-height:1.05;color:var(--ice)}
+.proof span{display:block;font-weight:400;font-size:14px;color:var(--mist);margin-top:8px;font-variation-settings:"wdth" 100;line-height:1.45}
+
+/* copilot exchange */
+.ask{background:var(--deep);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ask-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(40px,6vw,100px);align-items:start}
+.chat{border-left:2px solid var(--line);padding-left:28px;display:grid;gap:26px}
+.who{font-size:14px;color:var(--dim);margin-bottom:6px}
+.q{font-size:clamp(20px,2vw,26px);font-weight:500;line-height:1.35}
+.trace{font-size:15px;color:var(--mist);display:grid;gap:6px}
+.trace li{list-style:none;padding-left:18px;position:relative}
+.trace li::before{content:"";position:absolute;left:0;top:.7em;width:8px;height:1px;background:var(--dim)}
+.a{font-size:clamp(20px,2vw,26px);line-height:1.35}
+.a .num{color:var(--ice);font-weight:700}
+.gate-note{font-size:15px;color:var(--mist);border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--abyss)}
+
+/* stack */
+.stack{margin-top:56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.stack div{padding:24px 24px 24px 0;border-bottom:1px solid var(--line)}
+.stack h4{font-size:15px;font-weight:600;margin-bottom:8px}
+.stack p{font-size:15px;color:var(--mist);line-height:1.55}
+
+footer{padding:clamp(80px,10vw,130px) clamp(20px,5vw,72px) 40px}
+.end{font-weight:850;font-variation-settings:"wdth" 125;font-size:clamp(36px,6vw,84px);line-height:.95;letter-spacing:-.02em;max-width:12em}
+.foot{margin-top:90px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:22px}
+.foot a{color:var(--mist)}
+
+@media (max-width:900px){
+  .nav ul{display:none}
+  .gates{grid-template-columns:1fr 1fr;row-gap:18px}
+  .gate:nth-child(n+3){display:none}
+  .stage{grid-template-columns:44px 1fr;gap:10px 18px}
+  .stage p,.stage .proof{grid-column:2}
+  .ask-grid{grid-template-columns:1fr}
+  .stack{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="mark" href="#top">SK</a>
+  <ul>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#ask">The copilot</a></li>
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="https://github.com/serjankaur05/shopify-analytics-engine">Code</a></li>
+  </ul>
+</header>
+
+<main id="top">
+<div class="hero">
+  <canvas id="flow" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <h1>Every order, from checkout to answer.</h1>
+    <p class="lede">A full data and AI platform for an online store, built end to end. <strong>A million order lines go in.</strong> Clean, tested tables come out, and an AI copilot answers questions about them with real numbers.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://shopify-analytics-engine.streamlit.app">Open the live dashboard</a>
+      <a class="btn ghost" href="https://github.com/serjankaur05/shopify-analytics-engine">Read the code</a>
+    </div>
+  </div>
+  <div class="stream-zone"></div>
+  <div class="gates" aria-label="Pipeline stages">
+    <div class="gate"><b>Store orders</b><span class="num">1,067,371</span> raw lines</div>
+    <div class="gate"><b>Snowflake</b>loaded by Airflow</div>
+    <div class="gate"><b>dbt tests</b><span class="num">805,549</span> lines pass</div>
+    <div class="gate"><b>AI agent</b><span class="num">70%</span> eval accuracy</div>
+    <div class="gate"><b>Azure copilot</b>answers to the penny</div>
+  </div>
+</div>
+
+<section id="how">
+  <h2>Five stages, each one checked against the last.</h2>
+  <p class="intro">The data is two years of real transactions from a UK online store, December 2009 to December 2011. Every stage below has tests in CI, so a number that changes on the way through fails the build.</p>
+  <ol class="stages">
+    <li class="stage">
+      <h3>Load<small>Airflow, Fivetran, Snowflake</small></h3>
+      <p>An Airflow DAG loads the raw order lines into Snowflake, checks the data is fresh, then runs dbt. A Fivetran feed adds new orders on top of the history.</p>
+      <div class="proof num">1,067,371<span>raw order lines loaded</span></div>
+    </li>
+    <li class="stage">
+      <h3>Clean and model<small>dbt</small></h3>
+      <p>Staging models drop cancellations, returns and rows with no customer. Marts build revenue by month, customers, products and RFM segments.</p>
+      <div class="proof num">38 tests<span>run on every build, 0 errors</span></div>
+    </li>
+    <li class="stage">
+      <h3>Stream<small>Go, Kafka</small></h3>
+      <p>A Go service streams orders through Kafka and commits offsets in the same transaction as the writes, so a crash never loses or doubles an event.</p>
+      <div class="proof num">369,690<span>events kept exact through a forced crash</span></div>
+    </li>
+    <li class="stage">
+      <h3>Ask<small>Python agent, MCP server</small></h3>
+      <p>An AI agent writes SQL against the warehouse through an MCP server, with read-only roles. An eval set scores it on every change.</p>
+      <div class="proof num">44% to 70%<span>accuracy on the eval set after tuning</span></div>
+    </li>
+    <li class="stage">
+      <h3>Rebuild on Azure<small>C#, Microsoft Agent Framework, Azure AI Search</small></h3>
+      <p>A planner agent hands work to a SQL analyst and a docs researcher. Any query that would return customer-level rows stops and asks a person first.</p>
+      <div class="proof num">20 tests<span>in CI, including the approval gate</span></div>
+    </li>
+  </ol>
+</section>
+
+<section class="ask" id="ask">
+  <div class="ask-grid">
+    <div>
+      <h2>Ask it anything about the store.</h2>
+      <p class="intro">This is a real exchange with the Azure copilot. The answer was checked against the raw data afterwards and matched exactly.</p>
+    </div>
+    <div class="chat">
+      <div>
+        <div class="who">You</div>
+        <p class="q">What was total revenue in 2011?</p>
+      </div>
+      <div>
+        <div class="who">What the copilot did</div>
+        <ul class="trace">
+          <li>Planner sent the question to the SQL analyst</li>
+          <li>SQL analyst queried the monthly revenue mart</li>
+          <li>Approval gate: no customer rows, allowed</li>
+        </ul>
+      </div>
+      <div>
+        <div class="who">Copilot</div>
+        <p class="a">Total revenue in 2011 was <span class="num">£8,338,712.01</span>.</p>
+      </div>
+      <p class="gate-note">Ask for the top customers instead, and the copilot pauses to ask for approval before it shows customer IDs.</p>
+    </div>
+  </div>
+</section>
+
+<section id="stack">
+  <h2>What it runs on.</h2>
+  <div class="stack">
+    <div><h4>Warehouse</h4><p>Snowflake, dbt, DuckDB for local runs</p></div>
+    <div><h4>Orchestration</h4><p>Airflow, Fivetran, GitHub Actions</p></div>
+    <div><h4>Streaming</h4><p>Go, Kafka, exactly-once offsets</p></div>
+    <div><h4>Activation</h4><p>Hightouch audiences, Looker</p></div>
+    <div><h4>AI agent</h4><p>Python, MCP server, eval set in CI</p></div>
+    <div><h4>Azure</h4><p>Microsoft Agent Framework, Foundry, Azure AI Search</p></div>
+    <div><h4>Copilot</h4><p>C# on .NET 10, hybrid search, approval gate</p></div>
+    <div><h4>Dashboard</h4><p>Streamlit, Plotly</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="end">See the numbers for yourself.</p>
+  <div class="actions">
+    <a class="btn primary" href="https://shopify-analytics-engine.streamlit.app">Open the live dashboard</a>
+    <a class="btn ghost" href="https://github.com/serjankaur05/shopify-analytics-engine">Read the code</a>
+  </div>
+  <div class="foot">
+    <span>Built by Serjan Kaur</span>
+    <span><a href="https://serjankaur.com">serjankaur.com</a> &nbsp; <a href="https://www.linkedin.com/in/serjan-kaur-/">LinkedIn</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const c = document.getElementById('flow'), ctx = c.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ICE = [127, 231, 242];
+  const PASS = 805549 / 1067371;            // share of lines that survive cleaning
+  let GATES = [0.10, 0.30, 0.50, 0.70, 0.90];
+  let W, H, dpr, band, cy, parts = [], last = 0;
+
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = c.clientWidth; H = c.clientHeight;
+    c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const z = document.querySelector('.stream-zone').getBoundingClientRect(), top = c.getBoundingClientRect().top;
+    cy = z.top - top + z.height / 2; band = Math.min(z.height * 0.3, 70);
+    const labels = [...document.querySelectorAll('.gate')];
+    if (W >= 900 && labels.length === 5) GATES = labels.map(l => (l.getBoundingClientRect().left - c.getBoundingClientRect().left) / W);
+    else GATES = [0.10, 0.30, 0.50, 0.70, 0.90];
+  }
+
+  function spawn(x) {
+    return { x: x ?? -10 - Math.random() * 60, o: (Math.random() * 2 - 1), s: 0.55 + Math.random() * 0.6,
+             r: 0.9 + Math.random() * 1.5, pass: Math.random() < PASS, drop: 0, vy: 0, a: 1 };
+  }
+
+  // half-width of the stream at x: wide raw data, a little tighter after each gate, converging to an answer
+  function spread(fx) {
+    if (fx < GATES[0]) return 1;
+    if (fx < GATES[2]) return 0.85;
+    if (fx < GATES[3]) return 0.62;
+    if (fx < GATES[4]) return 0.38;
+    return Math.max(0.04, 0.38 * (1 - (fx - GATES[4]) / 0.08));
+  }
+
+  function step(dt) {
+    const target = Math.round(W / 2.6);
+    if (!parts.length) for (let i = 0; i < target; i++) { const p = spawn(Math.random() * W * 0.97); if (p.x / W > GATES[2]) p.pass = true; parts.push(p); }
+    while (parts.length < target) parts.push(spawn());
+    for (const p of parts) {
+      const fx = p.x / W;
+      if (!p.pass && fx >= GATES[2] && !p.drop) p.drop = 1;
+      if (p.drop) { p.vy += 0.035 * dt; p.x += p.s * 0.3 * dt; p.a -= 0.012 * dt; }
+      else {
+        p.x += p.s * 2.2 * dt * (fx > GATES[4] ? 1.6 : 1);
+        const ty = cy + p.o * band * spread(fx);
+        p.y = p.y == null ? ty : p.y + (ty - p.y) * 0.06 * dt;
+      }
+      if (p.drop) p.y += p.vy * dt;
+    }
+    parts = parts.filter(p => p.x < W * 0.985 && p.a > 0);
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    // gates
+    GATES.forEach((g, i) => {
+      const x = g * W;
+      const grd = ctx.createLinearGradient(0, cy - band * 2.4, 0, cy + band * 2.4);
+      grd.addColorStop(0, 'rgba(27,50,65,0)'); grd.addColorStop(.5, i === 2 ? 'rgba(127,231,242,.55)' : 'rgba(127,231,242,.22)'); grd.addColorStop(1, 'rgba(27,50,65,0)');
+      ctx.fillStyle = grd; ctx.fillRect(x - 0.5, cy - band * 2.4, 1, band * 4.8);
+    });
+    // answer point
+    const ax = W * 0.985, pulse = reduce ? 0.5 : (Math.sin(t / 600) + 1) / 2;
+    ctx.beginPath(); ctx.arc(ax, cy, 10 + pulse * 8, 0, 7); ctx.fillStyle = `rgba(${ICE},${0.06 + pulse * 0.06})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(ax, cy, 3.5, 0, 7); ctx.fillStyle = `rgb(${ICE})`; ctx.fill();
+    // particles
+    for (const p of parts) {
+      if (p.y == null) continue;
+      const fx = p.x / W;
+      if (p.drop) ctx.fillStyle = `rgba(79,104,120,${Math.max(0, p.a)})`;
+      else {
+        const a = fx < GATES[2] ? 0.55 : 0.9;
+        ctx.fillStyle = fx < GATES[2] ? `rgba(138,163,177,${a})` : `rgba(${ICE},${a})`;
+      }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    }
+  }
+
+  function loop(t) {
+    const dt = last ? Math.min((t - last) / 16.67, 3) : 1; last = t;
+    step(dt); draw(t); requestAnimationFrame(loop);
+  }
+
+  size(); addEventListener('resize', () => { size(); parts = []; });
+  if (reduce) { for (let i = 0; i < 600; i++) step(1); draw(0); }
+  else requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

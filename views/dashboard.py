@@ -243,14 +243,14 @@ def compute_rfm(orders: pd.DataFrame) -> pd.DataFrame:
 CHART_LAYOUT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(family="Inter", color="#4a5563", size=12),
+    font=dict(family="Archivo, system-ui, sans-serif", color="#8aa3b1", size=12),
     margin=dict(l=0, r=0, t=30, b=0),
-    xaxis=dict(showgrid=False, showline=False, tickfont=dict(color="#6b7685")),
-    yaxis=dict(gridcolor="#ece9e1", showline=False, tickfont=dict(color="#6b7685")),
-    legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color="#4a5563")),
+    xaxis=dict(showgrid=False, showline=False, tickfont=dict(color="#8aa3b1")),
+    yaxis=dict(gridcolor="#1b3241", showline=False, tickfont=dict(color="#8aa3b1")),
+    legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color="#8aa3b1")),
 )
 
-ACCENT_COLORS = ["#2f6f5e", "#2a7fb8", "#c79a3a", "#b4542d", "#7a6fb0", "#8a96a8"]
+ACCENT_COLORS = ["#7fe7f2", "#4aa8d8", "#f2b880", "#e8857a", "#b39ddb", "#6c8796"]
 
 
 def revenue_trend_chart(monthly: pd.DataFrame) -> go.Figure:
@@ -261,7 +261,7 @@ def revenue_trend_chart(monthly: pd.DataFrame) -> go.Figure:
             x=monthly["month"],
             y=monthly["revenue"],
             name="Revenue (£)",
-            marker_color="#2f6f5e",
+            marker_color="#7fe7f2",
             opacity=0.85,
         ),
         secondary_y=False,
@@ -272,7 +272,7 @@ def revenue_trend_chart(monthly: pd.DataFrame) -> go.Figure:
             x=monthly["month"],
             y=monthly["orders"],
             name="Orders",
-            line=dict(color="#b4542d", width=2.5),
+            line=dict(color="#e8857a", width=2.5),
             mode="lines+markers",
             marker=dict(size=5),
         ),
@@ -281,8 +281,8 @@ def revenue_trend_chart(monthly: pd.DataFrame) -> go.Figure:
 
     fig.update_layout(**CHART_LAYOUT, title=None, barmode="overlay")
     fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-    fig.update_yaxes(title_text="Revenue (£)", secondary_y=False, tickformat=",.0f", gridcolor="#ece9e1", tickfont=dict(color="#6b7685"))
-    fig.update_yaxes(title_text="Orders", secondary_y=True, showgrid=False, tickfont=dict(color="#6b7685"))
+    fig.update_yaxes(title_text="Revenue (£)", secondary_y=False, tickformat=",.0f", gridcolor="#1b3241", tickfont=dict(color="#8aa3b1"))
+    fig.update_yaxes(title_text="Orders", secondary_y=True, showgrid=False, tickfont=dict(color="#8aa3b1"))
     return fig
 
 
@@ -297,17 +297,17 @@ def top_products_chart(products: pd.DataFrame, n: int = 10) -> go.Figure:
             orientation="h",
             marker=dict(
                 color=top["revenue"],
-                colorscale=[[0, "#cfe0d9"], [1, "#2f6f5e"]],
+                colorscale=[[0, "#1b3241"], [1, "#7fe7f2"]],
                 showscale=False,
             ),
             text=top["revenue"].apply(lambda v: f"£{v:,.0f}"),
             textposition="outside",
-            textfont=dict(color="#4a5563", size=11),
+            textfont=dict(color="#8aa3b1", size=11),
         )
     )
     fig.update_layout(**CHART_LAYOUT, height=420)
-    fig.update_yaxes(tickfont=dict(color="#4a5563", size=11), showgrid=False)
-    fig.update_xaxes(tickformat=",.0f", showgrid=True, gridcolor="#ece9e1")
+    fig.update_yaxes(tickfont=dict(color="#8aa3b1", size=11), showgrid=False)
+    fig.update_xaxes(tickformat=",.0f", showgrid=True, gridcolor="#1b3241")
     return fig
 
 
@@ -315,7 +315,7 @@ def rfm_segment_donut(rfm: pd.DataFrame) -> go.Figure:
     seg_counts = rfm["Segment"].value_counts().reset_index()
     seg_counts.columns = ["Segment", "Count"]
 
-    colors = ["#2f6f5e", "#2a7fb8", "#c79a3a", "#7a6fb0", "#8a96a8"]
+    colors = ["#7fe7f2", "#4aa8d8", "#f2b880", "#b39ddb", "#6c8796"]
 
     fig = go.Figure(
         go.Pie(
@@ -324,13 +324,13 @@ def rfm_segment_donut(rfm: pd.DataFrame) -> go.Figure:
             hole=0.6,
             marker=dict(colors=colors[:len(seg_counts)]),
             textinfo="label+percent",
-            textfont=dict(size=12, color="#ffffff"),
+            textfont=dict(size=12, color="#07131c"),
         )
     )
     fig.update_layout(**CHART_LAYOUT, showlegend=False, height=300)
     fig.update_layout(
         margin=dict(l=20, r=20, t=20, b=20),
-        annotations=[dict(text="Segments", x=0.5, y=0.5, font_size=14, font_color="#4a5563", showarrow=False)],
+        annotations=[dict(text="Segments", x=0.5, y=0.5, font_size=14, font_color="#8aa3b1", showarrow=False)],
     )
     return fig
 
@@ -348,11 +348,11 @@ def country_bar_chart(orders: pd.DataFrame, n: int = 10) -> go.Figure:
         country_rev,
         x="country",
         y="order_value",
-        color_discrete_sequence=["#2f6f5e"],
+        color_discrete_sequence=["#7fe7f2"],
     )
     fig.update_traces(marker_opacity=0.85)
     fig.update_layout(**CHART_LAYOUT, xaxis_title=None, yaxis_title="Revenue (£)", height=320)
-    fig.update_yaxes(tickformat=",.0f", gridcolor="#ece9e1", tickfont=dict(color="#6b7685"))
+    fig.update_yaxes(tickformat=",.0f", gridcolor="#1b3241", tickfont=dict(color="#8aa3b1"))
     return fig
 
 
@@ -487,7 +487,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 monthly = compute_revenue_trends(orders)
-st.plotly_chart(revenue_trend_chart(monthly), use_container_width=True)
+st.plotly_chart(revenue_trend_chart(monthly), width="stretch")
 
 st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
 
@@ -503,18 +503,18 @@ products = compute_product_analytics(df)
 
 with col_prod:
     st.markdown("**Top 10 Products by Revenue**")
-    st.plotly_chart(top_products_chart(products, n=10), use_container_width=True)
+    st.plotly_chart(top_products_chart(products, n=10), width="stretch")
 
 with col_geo:
     st.markdown("**Revenue by Country (Top 10)**")
-    st.plotly_chart(country_bar_chart(orders, n=10), use_container_width=True)
+    st.plotly_chart(country_bar_chart(orders, n=10), width="stretch")
 
     st.markdown("**Top 10 Products by Quantity Sold**")
     top_qty = products.nlargest(10, "quantity")[["Description", "quantity", "revenue"]].copy()
     top_qty["Description"] = top_qty["Description"].str.title().str[:30]
     top_qty.columns = ["Product", "Qty Sold", "Revenue (£)"]
     top_qty["Revenue (£)"] = top_qty["Revenue (£)"].apply(lambda x: f"£{x:,.0f}")
-    st.dataframe(top_qty, use_container_width=True, hide_index=True)
+    st.dataframe(top_qty, width="stretch", hide_index=True)
 
 st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
 
@@ -536,7 +536,7 @@ with col_cust_table:
     display_cust.columns = ["Customer ID", "Total Spend", "Orders", "Avg Order", "First Order", "Last Order"]
     display_cust["First Order"] = pd.to_datetime(display_cust["First Order"]).dt.strftime("%Y-%m-%d")
     display_cust["Last Order"] = pd.to_datetime(display_cust["Last Order"]).dt.strftime("%Y-%m-%d")
-    st.dataframe(display_cust, use_container_width=True, hide_index=True)
+    st.dataframe(display_cust, width="stretch", hide_index=True)
 
 with col_cust_meta:
     st.markdown("**Spend Distribution**")
@@ -555,8 +555,8 @@ with col_cust_meta:
         )
     )
     fig_dist.update_layout(**CHART_LAYOUT, height=260, xaxis_title=None, yaxis_title="# Customers")
-    fig_dist.update_yaxes(gridcolor="#ece9e1", tickfont=dict(color="#6b7685"))
-    st.plotly_chart(fig_dist, use_container_width=True)
+    fig_dist.update_yaxes(gridcolor="#1b3241", tickfont=dict(color="#8aa3b1"))
+    st.plotly_chart(fig_dist, width="stretch")
 
     st.markdown("**Customer Stats**")
     cs1, cs2 = st.columns(2)
@@ -579,7 +579,7 @@ col_rfm_chart, col_rfm_table = st.columns([1, 2])
 
 with col_rfm_chart:
     st.markdown("**Segment Distribution**")
-    st.plotly_chart(rfm_segment_donut(rfm), use_container_width=True)
+    st.plotly_chart(rfm_segment_donut(rfm), width="stretch")
 
     seg_summary = rfm.groupby("Segment").agg(
         Customers=("customer_id", "count"),
@@ -587,14 +587,14 @@ with col_rfm_chart:
     ).reset_index()
     seg_summary["Avg_Monetary"] = seg_summary["Avg_Monetary"].apply(lambda x: f"£{x:,.0f}")
     seg_summary.columns = ["Segment", "Customers", "Avg. Spend"]
-    st.dataframe(seg_summary, use_container_width=True, hide_index=True)
+    st.dataframe(seg_summary, width="stretch", hide_index=True)
 
 with col_rfm_table:
     st.markdown("**RFM Score Preview (Top 50 Champions)**")
     rfm_display = rfm.head(50).copy()
     rfm_display["Monetary"] = rfm_display["Monetary"].apply(lambda x: f"£{x:,.2f}")
     rfm_display.columns = ["Customer ID", "Recency (days)", "Frequency", "Monetary", "R", "F", "M", "RFM Score", "Segment"]
-    st.dataframe(rfm_display, use_container_width=True, hide_index=True, height=460)
+    st.dataframe(rfm_display, width="stretch", hide_index=True, height=460)
 
 # ── Footer ──
 footer()
