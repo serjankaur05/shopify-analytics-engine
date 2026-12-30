@@ -51,7 +51,7 @@ def quality_report(path: str) -> dict:
     }
 
 
-# ── Header ──
+# Header
 page_header(
     "Behind the dashboard",
     "Data Pipeline",
@@ -62,7 +62,7 @@ page_header(
 
 st.image(os.path.join(ROOT, "docs", "pipeline_architecture_dark.png"), width="stretch")
 
-# ── Live checks ──
+# Live checks
 section("Running live on this dataset", "Data Quality Checks")
 
 try:
@@ -107,7 +107,7 @@ warehouse reconcile exactly with this dashboard.</p>
 with st.expander(f"See the most repeated lines ({q['dup_groups']:,} in total)"):
     st.dataframe(q["dup_sample"], width="stretch", hide_index=True)
 
-# ── Warehouse ──
+# Warehouse
 section("Snowflake · dbt", "Warehouse Models")
 
 models = pd.DataFrame([
@@ -125,7 +125,7 @@ st.dataframe(models, width="stretch", hide_index=True)
 section("Latest run on Snowflake", "Production Run")
 
 r1, r2, r3, r4 = st.columns(4)
-r1.markdown(card("Airflow DAG", "success", "load → freshness check → dbt staging → dbt marts · 50 s"),
+r1.markdown(card("Airflow DAG", "success", "load, freshness check, dbt staging, dbt marts in 50 s"),
             unsafe_allow_html=True)
 r2.markdown(card("dbt build", "43 pass · 1 warn", "38 data tests + 6 models, 0 errors"), unsafe_allow_html=True)
 r3.markdown(card("Fivetran feed", f"{q['feed_lines']:,}", "December 2011 line items synced from Google Sheets"),

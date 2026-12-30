@@ -18,9 +18,7 @@ warnings.filterwarnings("ignore")
 DATA_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "shopifydataset.zip")
 
 
-# ─────────────────────────────────────────────
-# DATA FUNCTIONS
-# ─────────────────────────────────────────────
+# Data functions
 
 @st.cache_data
 def load_data(filepath: str) -> pd.DataFrame:
@@ -236,9 +234,7 @@ def compute_rfm(orders: pd.DataFrame) -> pd.DataFrame:
     return rfm[["customer_id", "Recency", "Frequency", "Monetary", "R_Score", "F_Score", "M_Score", "RFM_Score", "Segment"]]
 
 
-# ─────────────────────────────────────────────
-# CHART HELPERS
-# ─────────────────────────────────────────────
+# Chart helpers
 
 CHART_LAYOUT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
@@ -356,9 +352,7 @@ def country_bar_chart(orders: pd.DataFrame, n: int = 10) -> go.Figure:
     return fig
 
 
-# ─────────────────────────────────────────────
-# SIDEBAR
-# ─────────────────────────────────────────────
+# Sidebar
 
 with st.sidebar:
     st.markdown("<div class='side-kicker'>Filters</div>", unsafe_allow_html=True)
@@ -370,9 +364,7 @@ with st.sidebar:
 data_file = DATA_FILE
 
 
-# ─────────────────────────────────────────────
-# MAIN CONTENT
-# ─────────────────────────────────────────────
+# Main content
 
 page_header(
     "Portfolio project · Online Retail II",
@@ -384,9 +376,9 @@ try:
                  label="How these numbers are produced and tested: Airflow, Fivetran, Snowflake and dbt",
                  icon=":material/account_tree:")
 except Exception:  # page run on its own (tests) or before navigation is registered
-    st.markdown("[How these numbers are produced and tested →](pipeline)")
+    st.markdown("[How these numbers are produced and tested](pipeline)")
 
-# ── Load & process ──
+# Load & process
 try:
     with st.spinner("Loading dataset…"):
         raw = load_data(data_file)
@@ -397,7 +389,7 @@ except FileNotFoundError:
     st.error(f"**File not found:** `{data_file}`\n\nPlace the dataset CSV at the path above or update the sidebar field.")
     st.stop()
 
-# ── Sidebar filters ──
+# Sidebar filters
 all_countries = sorted(orders["country"].unique().tolist())
 selected_countries = country_filter.multiselect(
     "Countries",
@@ -424,7 +416,7 @@ if isinstance(date_range, (list, tuple)) and len(date_range) == 2:
     df = df[df["InvoiceDate"].dt.date >= start]
     df = df[df["InvoiceDate"].dt.date <= end]
 
-# ── KPIs ──
+# KPIs
 kpis = compute_kpis(orders)
 
 st.markdown("""
@@ -480,7 +472,7 @@ with k5:
 
 st.markdown("<div style='height:32px'></div>", unsafe_allow_html=True)
 
-# ── Revenue Trends ──
+# Revenue Trends
 st.markdown("""
 <div class='section-header'>Revenue Analytics</div>
 <div class='section-title'>Revenue & Order Trends</div>
@@ -491,7 +483,7 @@ st.plotly_chart(revenue_trend_chart(monthly), width="stretch")
 
 st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
 
-# ── Product + Country ──
+# Product + Country
 st.markdown("""
 <div class='section-header'>Product Analytics</div>
 <div class='section-title'>Product & Geographic Performance</div>
@@ -518,7 +510,7 @@ with col_geo:
 
 st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
 
-# ── Customer Analytics ──
+# Customer Analytics
 st.markdown("""
 <div class='section-header'>Customer Analytics</div>
 <div class='section-title'>Customer Lifetime Value & Behaviour</div>
@@ -567,7 +559,7 @@ with col_cust_meta:
 
 st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
 
-# ── RFM Segmentation ──
+# RFM Segmentation
 st.markdown("""
 <div class='section-header'>Customer Segmentation</div>
 <div class='section-title'>RFM Analysis</div>
@@ -596,5 +588,5 @@ with col_rfm_table:
     rfm_display.columns = ["Customer ID", "Recency (days)", "Frequency", "Monetary", "R", "F", "M", "RFM Score", "Segment"]
     st.dataframe(rfm_display, width="stretch", hide_index=True, height=460)
 
-# ── Footer ──
+# Footer
 footer()

@@ -18,7 +18,7 @@ AZURE_CODE = f"{REPO}/tree/main/azure-copilot"
 AZURE_CI = f"{REPO}/actions/workflows/azure-copilot.yml"
 AGENT_CODE = f"{REPO}/tree/main/agent"
 
-# ── Header ──
+# Header
 page_header(
     "Ask the data",
     "AI Copilot",
@@ -34,10 +34,10 @@ c2.markdown(card("Models", "Azure OpenAI", "gpt-4.1-mini (chat) · text-embeddin
             unsafe_allow_html=True)
 c3.markdown(card("Knowledge base", "Azure AI Search", "16 definition sections · hybrid keyword + vector search"),
             unsafe_allow_html=True)
-c4.markdown(card("Tests in CI", "16 C# · 4 Python", "includes a live C# → Python MCP round trip", "ok"),
+c4.markdown(card("Tests in CI", "16 C# · 4 Python", "includes a live C# to Python MCP round trip", "ok"),
             unsafe_allow_html=True)
 
-# ── How it works ──
+# How it works
 section("How a question is answered", "Planner and Workers")
 
 st.graphviz_chart("""
@@ -72,7 +72,7 @@ project's existing <b>Model Context Protocol</b> server: the C# agent starts the
 so the same tools serve both builds.</p>
 """, unsafe_allow_html=True)
 
-# ── Safety ──
+# Safety
 section("Guardrails", "Human in the Loop")
 
 g1, g2 = st.columns(2)
@@ -98,7 +98,7 @@ st.dataframe(gate, width="stretch", hide_index=True)
 st.markdown(f"<p class='note'>Each row above is a test case in CI. <a href='{AZURE_CI}'>Test runs</a></p>",
             unsafe_allow_html=True)
 
-# ── Two builds ──
+# Two builds
 section("Same agent, two stacks", "Azure vs Open Source")
 
 builds = pd.DataFrame([
