@@ -73,10 +73,15 @@ h2{font-weight:800;font-variation-settings:"wdth" 118;font-size:clamp(32px,4.6vw
 .gate-note{font-size:15px;color:var(--mist);border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--abyss)}
 
 /* stack */
-.stack{margin-top:56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
-.stack div{padding:24px 24px 24px 0;border-bottom:1px solid var(--line)}
-.stack h4{font-size:15px;font-weight:600;margin-bottom:8px}
-.stack p{font-size:15px;color:var(--mist);line-height:1.55}
+.stack{margin-top:56px;display:grid;gap:28px}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center}
+.row h4{font-size:15px;font-weight:600;color:var(--mist);font-variation-settings:"wdth" 110}
+.row ul{list-style:none;display:flex;flex-wrap:wrap;gap:12px}
+.row li{display:flex;align-items:center;gap:10px;padding:7px 18px 7px 7px;border:1px solid var(--line);border-radius:999px;background:var(--deep);font-size:16px;font-weight:500;white-space:nowrap}
+.row li:hover{border-color:rgba(127,231,242,.45)}
+.row i{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.row i img{width:18px;height:18px;display:block}
+.row i.mono{font-style:normal;font-weight:800;font-size:12px;color:#fff;font-variation-settings:"wdth" 110;letter-spacing:-.01em}
 
 footer{padding:clamp(80px,10vw,130px) clamp(20px,5vw,72px) 40px}
 .end{font-weight:850;font-variation-settings:"wdth" 125;font-size:clamp(36px,6vw,84px);line-height:.95;letter-spacing:-.02em;max-width:12em}
@@ -90,7 +95,8 @@ footer{padding:clamp(80px,10vw,130px) clamp(20px,5vw,72px) 40px}
   .stage{grid-template-columns:44px 1fr;gap:10px 18px}
   .stage p,.stage .proof{grid-column:2}
   .ask-grid{grid-template-columns:1fr}
-  .stack{grid-template-columns:1fr 1fr}
+  .row{grid-template-columns:1fr;gap:12px}
+  .row li{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
@@ -191,14 +197,10 @@ footer{padding:clamp(80px,10vw,130px) clamp(20px,5vw,72px) 40px}
 <section id="stack">
   <h2>What it runs on.</h2>
   <div class="stack">
-    <div><h4>Warehouse</h4><p>Snowflake, dbt, DuckDB for local runs</p></div>
-    <div><h4>Orchestration</h4><p>Airflow, Fivetran, GitHub Actions</p></div>
-    <div><h4>Streaming</h4><p>Go, Kafka, exactly-once offsets</p></div>
-    <div><h4>Activation</h4><p>Hightouch audiences, Looker</p></div>
-    <div><h4>AI agent</h4><p>Python, MCP server, eval set in CI</p></div>
-    <div><h4>Azure</h4><p>Microsoft Agent Framework, Foundry, Azure AI Search</p></div>
-    <div><h4>Copilot</h4><p>C# on .NET 10, hybrid search, approval gate</p></div>
-    <div><h4>Dashboard</h4><p>Streamlit, Plotly</p></div>
+    <div class="row"><h4>Languages</h4><ul><li><i style="background:#3776AB"><img src="icons/python.svg" alt=""></i>Python</li><li><i style="background:#336791" class="mono">SQL</i>SQL</li><li><i style="background:#00ADD8"><img src="icons/go.svg" alt=""></i>Go</li><li><i style="background:#68217A" class="mono">C#</i>C#</li></ul></div>
+    <div class="row"><h4>Data platform</h4><ul><li><i style="background:#29B5E8"><img src="icons/snowflake.svg" alt=""></i>Snowflake</li><li><i style="background:#FF694B" class="mono">dbt</i>dbt</li><li><i style="background:#017CEE"><img src="icons/apacheairflow.svg" alt=""></i>Airflow</li><li><i style="background:#0073FF" class="mono">Ft</i>Fivetran</li><li><i style="background:#231F20"><img src="icons/apachekafka.svg" alt=""></i>Kafka</li><li><i style="background:#FFF000"><img src="icons/duckdb.svg" alt=""></i>DuckDB</li><li><i style="background:#150458"><img src="icons/pandas.svg" alt=""></i>pandas</li></ul></div>
+    <div class="row"><h4>AI and Azure</h4><ul><li><i style="background:#0078D4" class="mono">Az</i>Azure OpenAI</li><li><i style="background:#5C2D91" class="mono">AF</i>Agent Framework</li><li><i style="background:#0078D4" class="mono">AS</i>Azure AI Search</li><li><i style="background:#000000"><img src="icons/modelcontextprotocol.svg" alt=""></i>MCP</li><li><i style="background:#512BD4"><img src="icons/dotnet.svg" alt=""></i>.NET 10</li></ul></div>
+    <div class="row"><h4>Apps and delivery</h4><ul><li><i style="background:#FF4B4B"><img src="icons/streamlit.svg" alt=""></i>Streamlit</li><li><i style="background:#7A76FF"><img src="icons/plotly.svg" alt=""></i>Plotly</li><li><i style="background:#4285F4"><img src="icons/looker.svg" alt=""></i>Looker</li><li><i style="background:#2D2D2D" class="mono">Ht</i>Hightouch</li><li><i style="background:#2088FF"><img src="icons/githubactions.svg" alt=""></i>GitHub Actions</li><li><i style="background:#F03C2E"><img src="icons/git.svg" alt=""></i>Git</li></ul></div>
   </div>
 </section>
 </main>
